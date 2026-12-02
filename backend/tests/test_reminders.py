@@ -51,6 +51,34 @@ class ReminderTests(unittest.TestCase):
             self.assertEqual(reminders.dispatch_due(now + datetime.timedelta(minutes=1)), 0)
             send.assert_called_once()
 
+    def test_failed_delivery_retries_only_when_it_could_succeed(self):
+        class PushError(Exception):
+            def __init__(self, status):
+                super().__init__(status)
+                self.response = type('Response', (), {'status_code': status})() if status else None
+
+        now = datetime.datetime(2026, 10, 22, 14, 0, tzinfo=datetime.timezone.utc)
+        for error, expected in ((PushError(400), 'kept'), (PushError(None), 'retry'),
+                                (PushError(503), 'retry'), (PushError(410), 'deleted')):
+            with self.subTest(status=error.response and error.response.status_code):
+                self.db.query(models.ReminderSubscription).delete()
+                self.db.add(models.ReminderSubscription(
+                    endpoint='https://push.example/one', p256dh='key', auth='auth',
+                    timezone='Asia/Almaty', hour=19, minute=0,
+                ))
+                self.db.add(models.Task(title='Due', due_date='2026-10-22'))
+                self.db.commit()
+                with patch.object(reminders, 'SessionLocal', sessionmaker(bind=self.engine)), \
+                     patch.object(reminders, 'vapid_config', return_value=('private', 'public', 'mailto:test@example.com')), \
+                     patch.object(reminders, 'webpush', side_effect=error):
+                    self.assertEqual(reminders.dispatch_due(now), 0)
+                self.db.expire_all()
+                row = self.db.query(models.ReminderSubscription).first()
+                if expected == 'deleted':
+                    self.assertIsNone(row)
+                else:
+                    self.assertEqual(row.last_sent_date, '2026-10-22' if expected == 'kept' else None)
+
     def test_vercel_subscription_uses_fixed_almaty_schedule(self):
         payload = reminders.SubscriptionInput(
             endpoint='https://push.example/two', p256dh='key', auth='auth',

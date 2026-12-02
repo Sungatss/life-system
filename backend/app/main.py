@@ -70,13 +70,6 @@ app.include_router(reminders.router)
 allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 origins = [origin.strip() for origin in allowed_origins_env.split(",") if origin.strip() and origin.strip() != "*"]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 @app.middleware("http")
@@ -156,6 +149,16 @@ async def add_no_cache_headers(request, call_next):
     return response
 
 
+# Registered last so it is the outermost layer: auth and size errors get CORS headers too.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 
 @app.get("/api/health")
 def health_check():
@@ -174,13 +177,16 @@ def health_check():
     }
 
 
-@app.get("/api/progress", response_model=schemas.ProgressResponse)
-def get_progress(timezone: str = "UTC", db: Session = Depends(get_db)):
+def parse_timezone(timezone: str) -> ZoneInfo:
     try:
-        zone = ZoneInfo(timezone)
+        return ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError):
-        raise HTTPException(status_code=400, detail="Unknown timezone")
-    return progress.get_progress(db, zone)
+        raise HTTPException(status_code=400, detail="Unknown timezone") from None
+
+
+@app.get("/api/progress", response_model=schemas.ProgressResponse)
+def get_progress(timezone: str = Query("UTC", max_length=64), db: Session = Depends(get_db)):
+    return progress.get_progress(db, parse_timezone(timezone))
 
 
 @app.get("/api/profile", response_model=schemas.ProfileResponse)
@@ -365,12 +371,14 @@ def delete_goal(goal_id: int, db: Session = Depends(get_db)):
 # Today Overview
 @app.get("/api/today", response_model=schemas.TodayOverview)
 def get_today_overview(
-    date: Optional[str] = None,
-    db: Session = Depends(get_db)
+    date: Optional[datetime.date] = None,
+    db: Session = Depends(get_db),
+    timezone: str = Query("UTC", max_length=64),
 ):
-    target_date = date or datetime.date.today().isoformat()
+    zone = parse_timezone(timezone)
+    target_date = (date or datetime.datetime.now(zone).date()).isoformat()
 
-    today_tasks = crud.get_today_tasks(db, target_date)
+    today_tasks = crud.get_today_tasks(db, target_date, zone)
     today_events = db.query(models.CalendarEvent).filter(
         models.CalendarEvent.date == target_date
     ).order_by(models.CalendarEvent.start_time, models.CalendarEvent.id).all()
@@ -516,10 +524,11 @@ def remove_subtask(task_id: int, subtask_id: int, db: Session = Depends(get_db))
 def read_habits(
     days: int = Query(14, ge=1, le=60),
     active_only: bool = True,
-    date: Optional[str] = None,
+    date: Optional[datetime.date] = None,
     db: Session = Depends(get_db)
 ):
-    return crud.get_habits_with_history(db, active_only=active_only, days=days, reference_date_str=date)
+    return crud.get_habits_with_history(db, active_only=active_only, days=days,
+                                        reference_date_str=date.isoformat() if date else None)
 
 
 @app.post("/api/habits", response_model=schemas.HabitItemResponse, status_code=status.HTTP_201_CREATED)
@@ -573,10 +582,10 @@ def toggle_habit(
     habit = crud.get_habit(db, habit_id)
     if not habit:
         raise HTTPException(status_code=404, detail="Habit not found")
-    new_status = crud.toggle_habit_log(db, habit_id, toggle_req.date, toggle_req.completed)
+    new_status = crud.toggle_habit_log(db, habit_id, toggle_req.date.isoformat(), toggle_req.completed)
     return {
         "habit_id": habit_id,
-        "date": toggle_req.date,
+        "date": toggle_req.date.isoformat(),
         "completed": new_status
     }
 
@@ -585,10 +594,12 @@ def toggle_habit(
 @app.get("/api/contributions", response_model=schemas.ContributionsResponse)
 def get_contributions(
     days: int = Query(112, ge=14, le=365),
-    date: Optional[str] = None,
+    date: Optional[datetime.date] = None,
+    timezone: str = Query("UTC", max_length=64),
     db: Session = Depends(get_db)
 ):
-    return crud.get_contributions_history(db, days=days, reference_date_str=date)
+    return crud.get_contributions_history(db, days=days, reference_date_str=date.isoformat() if date else None,
+                                          timezone=parse_timezone(timezone))
 
 
 # Weekly Review & Analytics Cockpit
@@ -599,10 +610,7 @@ def get_weekly_review_cockpit(
     timezone: str = Query("UTC", max_length=64),
     db: Session = Depends(get_db)
 ):
-    try:
-        zone = ZoneInfo(timezone)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise HTTPException(status_code=400, detail="Invalid timezone") from None
+    zone = parse_timezone(timezone)
     return crud.get_weekly_cockpit(
         db, reference_date_str=date.isoformat() if date else None,
         today_str=today.isoformat() if today else None, timezone=zone,
@@ -611,11 +619,13 @@ def get_weekly_review_cockpit(
 
 @app.put("/api/reviews/weekly", response_model=schemas.WeeklyReviewResponse)
 def save_weekly_review(
-    week_start: str = Query(..., description="Monday of the week (YYYY-MM-DD)"),
+    week_start: datetime.date = Query(..., description="Monday of the week (YYYY-MM-DD)"),
     review_in: schemas.WeeklyReviewUpdate = ...,
     db: Session = Depends(get_db)
 ):
-    review = crud.upsert_weekly_review(db, week_start_str=week_start, review_in=review_in)
+    if week_start.weekday() != 0:
+        raise HTTPException(status_code=400, detail="Choose the Monday of the review week.")
+    review = crud.upsert_weekly_review(db, week_start_str=week_start.isoformat(), review_in=review_in)
     return schemas.WeeklyReviewResponse.model_validate(review)
 
 

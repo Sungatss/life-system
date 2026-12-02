@@ -137,23 +137,33 @@ def get_tasks(
     return query.order_by(models.Task.completed.asc(), desc(models.Task.created_at)).all()
 
 
-def get_today_tasks(db: Session, today_str: str) -> List[models.Task]:
+def local_day_utc_bounds(day: datetime.date, zone: ZoneInfo):
+    """UTC instants covering one local calendar day (handles DST-length days)."""
+    start = datetime.datetime.combine(day, datetime.time.min, tzinfo=zone)
+    end = datetime.datetime.combine(day + datetime.timedelta(days=1), datetime.time.min, tzinfo=zone)
+    return start.astimezone(datetime.timezone.utc), end.astimezone(datetime.timezone.utc)
+
+
+def as_utc(stamp: datetime.datetime) -> datetime.datetime:
+    # SQLite returns naive timestamps; stored timestamps are always UTC.
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=datetime.timezone.utc)
+
+
+def get_today_tasks(db: Session, today_str: str, zone: Optional[ZoneInfo] = None) -> List[models.Task]:
     """
-    Returns tasks relevant for Today:
-    1. Tasks with due_date == today_str
-    2. Overdue incomplete tasks (due_date < today_str and not completed)
-    3. High priority active tasks without a future due date
-    4. Tasks completed today
+    Returns tasks relevant for the selected day:
+    1. Tasks due that day (open or finished)
+    2. Overdue open tasks
+    3. Open high-priority tasks without a due date
+    4. Tasks finished during that local day, so completing an overdue task keeps it visible
     """
-    # Query tasks due today or overdue incomplete
-    tasks = db.query(models.Task).filter(
+    day_start, day_end = local_day_utc_bounds(datetime.date.fromisoformat(today_str), zone or ZoneInfo("UTC"))
+    return db.query(models.Task).filter(
         (models.Task.due_date == today_str) |
         (and_(models.Task.completed == False, models.Task.due_date.isnot(None), models.Task.due_date <= today_str)) |
         (and_(models.Task.completed == False, models.Task.priority == "high", models.Task.due_date.is_(None))) |
-        (and_(models.Task.completed == True, models.Task.due_date == today_str))
+        (and_(models.Task.completed == True, models.Task.completed_at >= day_start, models.Task.completed_at < day_end))
     ).order_by(models.Task.completed.asc(), desc(models.Task.created_at)).all()
-
-    return tasks
 
 
 def create_task(db: Session, task_in: schemas.TaskCreate) -> models.Task:
@@ -421,8 +431,10 @@ def seed_default_data_if_empty(db: Session):
 def get_contributions_history(
     db: Session,
     days: int = 120,
-    reference_date_str: Optional[str] = None
+    reference_date_str: Optional[str] = None,
+    timezone: Optional[ZoneInfo] = None,
 ) -> schemas.ContributionsResponse:
+    timezone = timezone or ZoneInfo("UTC")
     if reference_date_str:
         end_date = datetime.date.fromisoformat(reference_date_str)
     else:
@@ -443,17 +455,21 @@ def get_contributions_history(
     for log in habit_logs:
         habits_map[log.date] = habits_map.get(log.date, 0) + 1
 
-    # Query tasks completed in range
-    tasks = db.query(models.Task).filter(
-        models.Task.completed == True
+    # Only completions that can land in the range, bucketed by the viewer's local
+    # date so the heatmap agrees with XP and streaks.
+    range_start, _ = local_day_utc_bounds(start_date, timezone)
+    _, range_end = local_day_utc_bounds(end_date, timezone)
+    completions = db.query(models.Task.completed_at, models.Task.due_date).filter(
+        models.Task.completed == True,
+        or_(
+            and_(models.Task.completed_at >= range_start, models.Task.completed_at < range_end),
+            # Legacy imports may have no completion time; their due date stands in.
+            and_(models.Task.completed_at.is_(None), models.Task.due_date.between(start_str, end_str)),
+        ),
     ).all()
     tasks_map = {}
-    for t in tasks:
-        t_date = None
-        if t.completed_at:
-            t_date = t.completed_at.strftime("%Y-%m-%d")
-        elif t.due_date:
-            t_date = t.due_date
+    for completed_at, due_date in completions:
+        t_date = as_utc(completed_at).astimezone(timezone).date().isoformat() if completed_at else due_date
         if t_date and start_str <= t_date <= end_str:
             tasks_map[t_date] = tasks_map.get(t_date, 0) + 1
 

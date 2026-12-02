@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
-from pywebpush import WebPushException, webpush
+from pywebpush import webpush
 from py_vapid import Vapid
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from sqlalchemy import or_, select, update
@@ -166,12 +166,15 @@ def dispatch_due(now=None):
                     data=json.dumps(payload), vapid_private_key=private, vapid_claims={"sub": subject}, ttl=3600,
                 )
                 sent += 1
-            except WebPushException as exc:
+            except Exception as exc:  # One failing device must not stop the others.
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 if status in (404, 410):
-                    db.delete(row)
+                    db.delete(row)  # The browser removed this subscription.
+                elif isinstance(status, int) and 400 <= status < 500 and status != 429:
+                    # The push service rejected this request; retrying every minute would not help.
+                    logger.warning("Reminder rejected by push service: %s; skipping today", status)
                 else:
-                    row.last_sent_date = None  # Retry on the next tick.
+                    row.last_sent_date = None  # Network, rate limit or server error: retry on the next tick.
                     logger.warning("Reminder delivery failed: %s", status or type(exc).__name__)
                 db.commit()
     return sent

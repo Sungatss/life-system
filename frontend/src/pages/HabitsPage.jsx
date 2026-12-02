@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import HabitItem from '../components/HabitItem';
 import ContributionGraph from '../components/ContributionGraph';
 import { Plus, Flame, CircleAlert } from 'lucide-react';
-import { getLocalDateStr } from '../utils/date';
+import useLocalToday from '../hooks/useLocalToday';
 
 export default function HabitsPage() {
   const [habits, setHabits] = useState([]);
@@ -14,7 +14,7 @@ export default function HabitsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
-  const todayStr = getLocalDateStr();
+  const todayStr = useLocalToday();
 
   const loadData = async () => {
     try {
@@ -45,7 +45,7 @@ export default function HabitsPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [todayStr]);
 
   const handleCreateHabit = async (e) => {
     e.preventDefault();

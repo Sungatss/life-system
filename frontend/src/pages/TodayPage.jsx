@@ -8,13 +8,19 @@ import HabitItem from '../components/HabitItem';
 import ContributionGraph from '../components/ContributionGraph';
 import DateNavigator from '../components/DateNavigator';
 import { ListTodo, Flame, Plus } from 'lucide-react';
-import { getLocalDateStr } from '../utils/date';
+import useLocalToday from '../hooks/useLocalToday';
 import { filterAndSortTasks, getTaskAreas } from '../utils/taskFilters';
 import useTaskViewSettings from '../hooks/useTaskViewSettings';
 
 export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
-  const todayStr = getLocalDateStr();
+  const todayStr = useLocalToday();
   const [currentDateStr, setCurrentDateStr] = useState(todayStr);
+  const [lastSeenToday, setLastSeenToday] = useState(todayStr);
+  // After midnight, move along with the new day unless another date was chosen.
+  if (todayStr !== lastSeenToday) {
+    setLastSeenToday(todayStr);
+    if (currentDateStr === lastSeenToday) setCurrentDateStr(todayStr);
+  }
   const [todayData, setTodayData] = useState(null);
   const [contributions, setContributions] = useState(null);
   const [error, setError] = useState(null);
@@ -100,6 +106,7 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
     });
     try {
       await api.updateTask(taskId, { completed: newCompleted });
+      refreshContributions();
       return true;
     } catch (err) {
       console.error('Failed to update task:', err);

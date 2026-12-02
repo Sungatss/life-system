@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 export const PROGRESS_CHANGED = 'life-system:progress-changed';
 let csrfToken = null;
+const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 export function setCsrfToken(token) {
   csrfToken = token;
@@ -71,7 +72,7 @@ export const api = {
   getReminderConfig: () => request('/api/reminders/config'),
   saveReminderSubscription: (data) => request('/api/reminders/subscriptions', { method: 'POST', body: JSON.stringify(data) }),
   removeReminderSubscription: (endpoint) => request('/api/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
-  getProgress: () => request(`/api/progress?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')}`),
+  getProgress: () => request(`/api/progress?timezone=${encodeURIComponent(localTimeZone())}`),
   getInbox: () => request('/api/inbox'),
   createInboxEntry: (content) => request('/api/inbox', {
     method: 'POST',
@@ -124,8 +125,9 @@ export const api = {
   saveFinanceWeeklyReview: (weekStart, data) => request(`/api/finance/reviews/weekly?week_start=${encodeURIComponent(weekStart)}`, { method: 'PUT', body: JSON.stringify(data) }),
   // Today overview
   getToday: (date) => {
-    const query = date ? `?date=${encodeURIComponent(date)}` : '';
-    return request(`/api/today${query}`);
+    const params = new URLSearchParams({ timezone: localTimeZone() });
+    if (date) params.set('date', date);
+    return request(`/api/today?${params.toString()}`);
   },
 
   // Tasks
@@ -199,8 +201,8 @@ export const api = {
     const params = new URLSearchParams();
     if (days) params.append('days', days.toString());
     if (date) params.append('date', date);
-    const query = params.toString() ? `?${params.toString()}` : '';
-    return request(`/api/contributions${query}`);
+    params.append('timezone', localTimeZone());
+    return request(`/api/contributions?${params.toString()}`);
   },
 
   // Weekly Review Cockpit
@@ -208,7 +210,7 @@ export const api = {
     const params = new URLSearchParams();
     if (date) params.set('date', date);
     if (today) params.set('today', today);
-    params.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+    params.set('timezone', localTimeZone());
     return request(`/api/reviews/weekly?${params.toString()}`);
   },
   saveWeeklyReview: (weekStart, data) =>

@@ -1,4 +1,5 @@
 import datetime
+import re
 from typing import Optional, List, Dict, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -75,13 +76,32 @@ class GoalResponse(GoalCreate):
 
 
 
+# Input checks. Response models below stay lenient so older saved rows still load.
+Priority = Literal["none", "low", "medium", "high"]
+
+
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def calendar_date(value: Optional[str]) -> Optional[str]:
+    """Accept YYYY-MM-DD or empty (no date); reject anything else."""
+    if not value:
+        return value
+    try:
+        if DATE_PATTERN.match(value):
+            return datetime.date.fromisoformat(value).isoformat()
+    except ValueError:
+        pass
+    raise ValueError("Use a real date in YYYY-MM-DD format")
+
+
 # Task Schemas
 class SubtaskCreate(BaseModel):
-    title: str
+    title: str = Field(..., max_length=255)
 
 
 class SubtaskUpdate(BaseModel):
-    title: Optional[str] = None
+    title: Optional[str] = Field(default=None, max_length=255)
     completed: Optional[bool] = None
 
 
@@ -103,19 +123,42 @@ class TaskBase(BaseModel):
     project_id: Optional[int] = Field(default=None, ge=1)
 
 
-class TaskCreate(TaskBase):
+class TaskCreate(BaseModel):
+    title: str = Field(..., max_length=255)
+    description: str = Field(default="", max_length=20000)
+    priority: Optional[Priority] = "none"
+    due_date: Optional[str] = None
+    category: Optional[str] = Field(default=None, max_length=100)
+    project_id: Optional[int] = Field(default=None, ge=1)
     completed: Optional[bool] = False
-    subtasks: List[SubtaskCreate] = Field(default_factory=list)
+    subtasks: List[SubtaskCreate] = Field(default_factory=list, max_length=100)
+
+    @field_validator("due_date")
+    @classmethod
+    def valid_due_date(cls, value: Optional[str]) -> Optional[str]:
+        return calendar_date(value)
 
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
+    title: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = Field(default=None, max_length=20000)
     completed: Optional[bool] = None
-    priority: Optional[str] = None
+    priority: Optional[Priority] = None
     due_date: Optional[str] = None
-    category: Optional[str] = None
+    category: Optional[str] = Field(default=None, max_length=100)
     project_id: Optional[int] = Field(default=None, ge=1)
+
+    @field_validator("due_date")
+    @classmethod
+    def valid_due_date(cls, value: Optional[str]) -> Optional[str]:
+        return calendar_date(value)
+
+    @field_validator("title")
+    @classmethod
+    def nonempty_title(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("Task title cannot be empty")
+        return value
 
 
 class TaskResponse(TaskBase):
@@ -189,12 +232,19 @@ class HabitBase(BaseModel):
 
 
 class HabitCreate(BaseModel):
-    name: str
+    name: str = Field(..., max_length=255)
 
 
 class HabitUpdate(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(default=None, max_length=255)
     active: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def nonempty_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("Habit name cannot be empty")
+        return value
 
 
 class HabitLogResponse(BaseModel):
@@ -218,7 +268,7 @@ class HabitItemResponse(BaseModel):
 
 
 class HabitToggleRequest(BaseModel):
-    date: str
+    date: datetime.date
     completed: Optional[bool] = None  # None for toggle
 
 
@@ -258,9 +308,9 @@ class ContributionsResponse(BaseModel):
 
 # Weekly Review & Analytics Schemas
 class WeeklyReviewUpdate(BaseModel):
-    wins: Optional[str] = ""
-    blockers: Optional[str] = ""
-    next_focus: Optional[str] = ""
+    wins: Optional[str] = Field(default="", max_length=20000)
+    blockers: Optional[str] = Field(default="", max_length=20000)
+    next_focus: Optional[str] = Field(default="", max_length=20000)
 
 
 class WeeklyReviewResponse(BaseModel):
