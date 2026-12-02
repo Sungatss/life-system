@@ -59,7 +59,7 @@
   color: var(--text-primary);
 }
 [data-theme='zen-sakura'] :is(.cockpit-title, .review-title, .profile-page-title) { font-size: clamp(28px, 3vw, 36px); }
-[data-theme='zen-sakura'] :is(.section-title, .assistant-header h2, .reminder-heading h2, .navigation-settings h2) { font-size: 23px; }
+[data-theme='zen-sakura'] :is(.section-title, .reminder-heading h2, .navigation-settings h2) { font-size: 23px; }
 [data-theme='zen-sakura'] :is(.finance-section-head h2, .calendar-month-head h2, .calendar-agenda-head h2, .modal-title) { font-size: 22px; }
 [data-theme='zen-sakura'] :is(.page-intro, .review-subtitle) { line-height: 1.65; font-size: 14px; }
 [data-theme='zen-sakura'] .cockpit-weekday {
@@ -84,8 +84,6 @@
 [data-theme='zen-sakura'] .header-actions { margin-left: auto; gap: 8px; }
 [data-theme='zen-sakura'] .icon-btn:not(.sidebar-toggle) { width: 40px; height: 40px; border-radius: 12px; background: var(--bg-sidebar); border: 1px solid var(--border-subtle); color: var(--text-primary); }
 [data-theme='zen-sakura'] .icon-btn:hover { background: #e7e0d4; border-color: var(--border-strong); }
-[data-theme='zen-sakura'] .assistant-header-button { min-height: 40px; padding-inline: 14px; border-radius: 12px; background: var(--text-primary); color: var(--bg-surface); border-color: var(--text-primary); filter: none; }
-[data-theme='zen-sakura'] .assistant-header-button:hover { background: #35434b; filter: none; }
 [data-theme='zen-sakura'] .theme-menu { width: min(292px, calc(100vw - 32px)); padding: 8px; border-color: var(--border-subtle); border-radius: 14px; background: var(--bg-surface); box-shadow: var(--shadow-floating); }
 [data-theme='zen-sakura'] .theme-option { min-height: 46px; font-size: 12px; border-radius: 12px; }
 [data-theme='zen-sakura'] .theme-option.active { border-color: #dec4ba; background: var(--accent-subtle); }
@@ -130,11 +128,11 @@
 /* Controls share the same opaque paper surfaces and restrained hover treatment. */
 [data-theme='zen-sakura'] :is(button, a, input, select, textarea, summary) { transition-property: color, background-color, border-color; transition-duration: 160ms; transition-timing-function: ease; }
 [data-theme='zen-sakura'] :is(.btn-primary, .btn-secondary, .task-input-field, .select-compact, .reflection-textarea, .task-controls-toggle) { min-height: 44px; border-radius: 12px; font-size: 13px; }
-[data-theme='zen-sakura'] :is(.task-input-field, .select-compact, .reflection-textarea, .profile-edit-form input, .profile-edit-form textarea, .assistant-form textarea, .login-card input, .reminder-controls input) { background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary); }
+[data-theme='zen-sakura'] :is(.task-input-field, .select-compact, .reflection-textarea, .profile-edit-form input, .profile-edit-form textarea, .login-card input, .reminder-controls input) { background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary); }
 [data-theme='zen-sakura'] :is(input, textarea)::placeholder { color: var(--text-muted); opacity: 1; }
 [data-theme='zen-sakura'] :is(select option, select optgroup) { background: var(--bg-surface); color: var(--text-primary); }
-[data-theme='zen-sakura'] :is(.btn-primary, .assistant-form button, .assistant-proposal button, .login-card button) { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-surface); font-weight: 600; }
-[data-theme='zen-sakura'] :is(.btn-primary, .assistant-form button, .assistant-proposal button, .login-card button):hover:not(:disabled) { background: #35434b; border-color: #35434b; color: var(--bg-surface); }
+[data-theme='zen-sakura'] :is(.btn-primary, .login-card button) { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-surface); font-weight: 600; }
+[data-theme='zen-sakura'] :is(.btn-primary, .login-card button):hover:not(:disabled) { background: #35434b; border-color: #35434b; color: var(--bg-surface); }
 [data-theme='zen-sakura'] .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-subtle); }
 [data-theme='zen-sakura'] .btn-secondary:hover { background: var(--bg-sidebar); border-color: var(--border-strong); }
 [data-theme='zen-sakura'] :is(input, textarea, select):focus { border-color: var(--border-strong); }
@@ -165,18 +163,10 @@
 [data-theme='zen-sakura'] .completion-flash::after { display: none; }
 @keyframes sakura-complete { 40% { border-color: var(--success); } }
 
-/* All in-app dialogs, menus, tooltip content, and assistant surfaces use the palette. */
+/* All in-app dialogs, menus, and tooltip content use the palette. */
 [data-theme='zen-sakura'] :is(.modal-overlay, .sidebar-backdrop) { background: var(--bg-sidebar); }
-[data-theme='zen-sakura'] .assistant-dialog::backdrop { background: #efeae0; }
-[data-theme='zen-sakura'] :is(.modal-content, .assistant-dialog) { background: var(--bg-surface); border-color: var(--border-subtle); border-radius: 16px; box-shadow: var(--shadow-floating); }
+[data-theme='zen-sakura'] .modal-content { background: var(--bg-surface); border-color: var(--border-subtle); border-radius: 16px; box-shadow: var(--shadow-floating); }
 [data-theme='zen-sakura'] .modal-content { padding: 28px; gap: 20px; }
-[data-theme='zen-sakura'] .assistant-header { padding: 22px 24px 14px; border-bottom: 1px solid var(--border-subtle); }
-[data-theme='zen-sakura'] .assistant-body { padding: 20px 24px; }
-[data-theme='zen-sakura'] .assistant-message { border-radius: 12px; font-size: 14px; }
-[data-theme='zen-sakura'] .assistant-message-user { background: #f1e7dc; border-color: #e3d6c5; }
-[data-theme='zen-sakura'] .assistant-message-assistant { background: var(--bg-elevated); border-color: var(--border-subtle); }
-[data-theme='zen-sakura'] .assistant-proposal { background: var(--bg-surface); border-color: var(--border-subtle); border-radius: 12px; }
-[data-theme='zen-sakura'] .assistant-form { padding: 18px 24px 22px; }
 [data-theme='zen-sakura'] :is(.heatmap-tooltip, [role='tooltip']) { color: var(--text-secondary); font-family: var(--font-app); }
 [data-theme='zen-sakura'] .cat-pet-bubble { background: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-subtle); font-family: var(--font-app); }
 [data-theme='zen-sakura'] .cat-pet-bubble-name { font-family: var(--font-app); }
@@ -227,14 +217,10 @@
   [data-theme='zen-sakura'] .date-navigator .cockpit-title { font-size: 31px; }
   [data-theme='zen-sakura'] .section-title { font-size: 21px; }
   [data-theme='zen-sakura'] .section-header { gap: 12px; margin-bottom: 18px; }
-  [data-theme='zen-sakura'] .assistant-header { padding: 18px 20px 12px; }
-  [data-theme='zen-sakura'] .assistant-body { padding: 16px 20px; }
-  [data-theme='zen-sakura'] .assistant-form { padding: 16px 20px 20px; }
 }
 @media (max-width: 480px) {
   [data-theme='zen-sakura'] .app-container { padding-inline: 12px; }
   [data-theme='zen-sakura'] .header-actions { gap: 6px; }
-  [data-theme='zen-sakura'] .assistant-header-button { padding-inline: 10px; font-size: 11px; }
   [data-theme='zen-sakura'] .header-actions .icon-btn { width: 36px; height: 38px; }
   [data-theme='zen-sakura'] .date-navigator { padding: 18px 16px; }
   [data-theme='zen-sakura'] .date-controls-row { grid-template-columns: 30px minmax(0, 1fr) 30px; gap: 5px; width: 100%; }

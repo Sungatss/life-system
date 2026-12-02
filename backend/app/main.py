@@ -13,7 +13,7 @@ from starlette.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
-from . import models, schemas, crud, migrations, progress, auth, assistant, finance, reminders
+from . import models, schemas, crud, migrations, progress, auth, finance, reminders
 from .database import engine, get_db, Base
 
 
@@ -31,6 +31,7 @@ async def lifespan(app: FastAPI):
                 connection.execute(text("SELECT pg_advisory_xact_lock(98273, 1)"))
             Base.metadata.create_all(bind=connection)
             migrations.drop_daily_notes_if_present(connection)
+            migrations.drop_assistant_proposals_if_present(connection)
             migrations.add_task_description_if_missing(connection)
             migrations.add_task_project_if_missing(connection)
             migrations.add_user_bio_if_missing(connection)
@@ -82,7 +83,7 @@ app.add_middleware(
 async def require_single_user_session(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and request.method != "OPTIONS":
-        max_body = 16000 if path == "/api/assistant/ask" else 32000 if path.startswith("/api/finance/") and request.method not in ("GET", "HEAD") else None
+        max_body = 32000 if path.startswith("/api/finance/") and request.method not in ("GET", "HEAD") else None
         if max_body is not None:
             length = request.headers.get("content-length", "0")
             if not length.isdigit() or int(length) > max_body:
@@ -143,22 +144,6 @@ def logout():
     response = JSONResponse({"authenticated": False})
     response.delete_cookie(auth.COOKIE_NAME, path="/api", samesite="strict")
     return response
-
-
-@app.get("/api/assistant/status")
-def assistant_status():
-    model = os.getenv("GROQ_MODEL", assistant.DEFAULT_MODEL).strip()
-    return {"available": bool(os.getenv("GROQ_API_KEY", "").strip()) and model in assistant.FREE_MODELS, "model": model}
-
-
-@app.post("/api/assistant/ask")
-def ask_assistant(payload: assistant.AskRequest, db: Session = Depends(get_db)):
-    return assistant.ask(db, payload)
-
-
-@app.post("/api/assistant/proposals/{proposal_id}/apply")
-def apply_assistant_proposal(proposal_id: str, db: Session = Depends(get_db)):
-    return assistant.apply(db, proposal_id)
 
 
 @app.middleware("http")

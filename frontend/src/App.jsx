@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import TodayPage from './pages/TodayPage';
 import TasksPage from './pages/TasksPage';
@@ -13,7 +13,6 @@ import FinancePage from './pages/FinancePage';
 import SettingsPage from './pages/SettingsPage';
 import RewardFeedback from './components/RewardFeedback';
 import LoginScreen from './components/LoginScreen';
-import AssistantPanel from './components/AssistantPanel';
 import CatPet from './components/CatPet';
 import AsciiBackground from './components/AsciiBackground';
 import { api } from './api/client';
@@ -41,13 +40,10 @@ export default function App() {
   const [showCat, setShowCat] = useState(() => localStorage.getItem('life-system-show-cat') !== 'false');
   const [authState, setAuthState] = useState({ loading: true, authenticated: false, configured: false });
   const [authError, setAuthError] = useState('');
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(narrowScreen).matches);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('life-system-sidebar-collapsed') === 'true');
   const [hiddenPages, setHiddenPages] = useState(getHiddenPages);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [dataVersion, setDataVersion] = useState(0);
-  const closeAssistant = useCallback(() => setAssistantOpen(false), []);
   const sidebarExpanded = isNarrow ? mobileSidebarOpen : !sidebarCollapsed;
 
   useEffect(() => {
@@ -88,7 +84,7 @@ export default function App() {
     }).catch((error) => {
       if (active) { setAuthError(error.message === 'API route not found' ? 'The backend needs a restart with the new Lock In code.' : (error.message || 'Could not reach the server.')); setAuthState({ loading: false, authenticated: false, configured: false }); }
     });
-    const signedOut = () => { setAssistantOpen(false); setAuthState((current) => ({ ...current, authenticated: false })); };
+    const signedOut = () => { setAuthState((current) => ({ ...current, authenticated: false })); };
     window.addEventListener('lock-in:auth-required', signedOut);
     return () => { active = false; window.removeEventListener('lock-in:auth-required', signedOut); };
   }, []);
@@ -157,7 +153,6 @@ export default function App() {
       }
     } catch { /* Sign out even if this device cannot update its reminder subscription. */ }
     try { await api.logout(); } catch { /* Clear the local view even if the network is unavailable. */ }
-    setAssistantOpen(false);
     setAuthState((current) => ({ ...current, authenticated: false }));
   };
 
@@ -188,15 +183,13 @@ export default function App() {
         expanded={sidebarExpanded}
         hiddenPages={hiddenPages}
         onNavigate={navigateTo}
-        assistantOpen={assistantOpen}
-        onOpenAssistant={() => { setMobileSidebarOpen(false); setAssistantOpen(true); }}
         onToggle={() => {
           if (isNarrow) setMobileSidebarOpen((open) => !open);
           else setSidebarCollapsed((collapsed) => !collapsed);
         }}
       />
       <div className="app-container" inert={isNarrow && mobileSidebarOpen}>
-        <main className="app-main" id="main-content" key={dataVersion}>
+        <main className="app-main" id="main-content">
           {['tasks', 'habits'].includes(activeTab) && <ProgressCard />}
           {activeTab === 'today' && (
             <TodayPage
@@ -231,8 +224,7 @@ export default function App() {
         </main>
       </div>
 
-      {assistantOpen && <AssistantPanel onClose={closeAssistant} onApplied={() => setDataVersion((version) => version + 1)} />}
-      {showCat && <CatPet activeTab={activeTab} paused={mobileSidebarOpen || assistantOpen} sidebarExpanded={sidebarExpanded} />}
+      {showCat && <CatPet activeTab={activeTab} paused={mobileSidebarOpen} sidebarExpanded={sidebarExpanded} />}
       <RewardFeedback soundEnabled={soundEnabled} />
     </div>
     </>

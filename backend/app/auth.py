@@ -21,8 +21,6 @@ from . import models
 COOKIE_NAME = "lock_in_session"
 SESSION_SECONDS = 7 * 24 * 60 * 60
 _attempts = defaultdict(deque)
-_assistant_minute = deque()
-_assistant_day = deque()
 _finance_minute = deque()
 _lock = threading.Lock()
 
@@ -138,25 +136,6 @@ def clear_login_limit(ip: str, db=None):
         return
     with _lock:
         _attempts.pop(ip, None)
-
-
-def assistant_limit(db=None):
-    if os.getenv("VERCEL"):
-        if db is None:
-            raise RuntimeError("Shared database session is required on Vercel")
-        _database_limit(db, "assistant:minute", 60, 3, "Assistant limit reached. Wait about a minute and try again.")
-        _database_limit(db, "assistant:day", 24 * 60 * 60, 60, "Today's assistant limit is reached. Try again tomorrow.")
-        return
-    now = time.monotonic()
-    with _lock:
-        _prune(_assistant_minute, now - 60)
-        _prune(_assistant_day, now - 24 * 60 * 60)
-        if len(_assistant_minute) >= 3:
-            raise HTTPException(429, "Assistant limit reached. Wait about a minute and try again.", headers={"Retry-After": "60"})
-        if len(_assistant_day) >= 60:
-            raise HTTPException(429, "Today's assistant limit is reached. Try again tomorrow.", headers={"Retry-After": "86400"})
-        _assistant_minute.append(now)
-        _assistant_day.append(now)
 
 
 def finance_limit(db=None):

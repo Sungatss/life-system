@@ -78,7 +78,6 @@
 }
 [data-theme='ascii-ink'] .theme-menu { max-height: calc(100dvh - 80px); overflow-y: auto; }
 [data-theme='ascii-ink'] :is(.modal-overlay, .sidebar-backdrop) { background: #050505eb; }
-[data-theme='ascii-ink'] .assistant-dialog::backdrop { background: #050505eb; }
 [data-theme='ascii-ink'] .progress-mini-bar-fill { background: var(--accent); }
 [data-theme='ascii-ink'] .past-date-pill { border-color: var(--warning); background: var(--warning-subtle); }
 
@@ -89,8 +88,6 @@
 }
 
 @media (max-width: 520px) {
-  [data-theme='ascii-ink'] .assistant-header-button span { display: none; }
-  [data-theme='ascii-ink'] .assistant-header-button { width: 36px; padding: 0; justify-content: center; }
   [data-theme='ascii-ink'] .header-actions { gap: 6px; }
 }
 

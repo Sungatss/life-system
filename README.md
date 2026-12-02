@@ -1,6 +1,6 @@
 # Life System
 
-Open **Settings** at the bottom of the sidebar to configure the app. Appearance includes independent theme and font selection and the ASCII animation pause switch. Experience includes sound effects and Yuki visibility. Navigation includes the desktop sidebar preference and individual page visibility. Preferences save automatically on this device; Settings, Today, and Profile always remain accessible. The sidebar also contains **Ask Lock In**, Calendar, and the profile entry. The old header toolbar and Profile settings have been removed.
+Open **Settings** at the bottom of the sidebar to configure the app. Appearance includes independent theme and font selection and the ASCII animation pause switch. Experience includes sound effects and Yuki visibility. Navigation includes the desktop sidebar preference and individual page visibility. Preferences save automatically on this device; Settings, Today, and Profile always remain accessible. The sidebar also contains Calendar and the profile entry. The old header toolbar and Profile settings have been removed.
 
 Fonts include **Liberation Serif**, **Geist Serif**, **Adwaita Sans**, and **Theme default**. Retired Dark Green · solid selections fall back to Dark Gray. Existing saved preferences are preserved.
 
@@ -29,7 +29,7 @@ A compact progress card on Tasks and Habits rewards each completed task or daily
 
 A confirmed streak increase shows a compact, theme-matched card with a rolling counter, flame pulse, and next-milestone progress. It leaves the page usable, dismisses automatically after 4.5 seconds, and can be closed with Escape or its close button. Reduced-motion preferences disable its animations; the Sound effects setting still controls its existing sound cue.
 
-The sidebar provides workspace navigation, with AI near the top and Settings and Profile at the bottom. Collapse it to an icon rail or expand it to see page names. On smaller screens it opens as a drawer; choosing a page or pressing Escape closes the drawer.
+The sidebar provides workspace navigation, with Settings and Profile at the bottom. Collapse it to an icon rail or expand it to see page names. On smaller screens it opens as a drawer; choosing a page or pressing Escape closes the drawer.
 
 Finance stores integer minor units (100 = 1 ₸). Set the opening cash balance in **Overview**, then record received income and expenses in **Transactions**. Expected income stays outside cash until **Mark received** creates one income transaction; a source can be received once per month (or once for a one-time source). Edit its transaction to correct the amount, or delete it to undo receipt. Existing saved balances and transfers remain intact.
 
@@ -39,13 +39,11 @@ Finance stores integer minor units (100 = 1 ₸). Set the opening cash balance i
 
 On backend startup, an additive, one-time migration preserves existing records and associates old timeless budgets with the upgrade month in Asia/Almaty. Personal starter amounts are kept in the ignored `data/finance-initial.json`, outside public source control. Hosted installs can provide the same JSON through the private `FINANCE_INITIAL_JSON` environment variable. Its structure is `{ "currency": "KZT", "obligations": [ObligationInput], "income_sources": [IncomeSourceInput] }`; input schemas are in `backend/app/finance.py`. Seeding runs once, skips existing names, never recreates edited/deleted seeds, and never mixes KZT with an existing foreign-currency ledger. Without private seed data, the dashboard starts empty. Tests use synthetic fixtures.
 
-Enter opening cash, essential living costs, payment dates, and any confirmed loan terms manually. **Things to Buy** retains prices, links, images, target dates, and purchased status; purchases never change the ledger automatically. Finance never moves money, connects to banks, or sends records to Groq. Existing login, CSRF protection, and request limits apply to all Finance APIs.
+Enter opening cash, essential living costs, payment dates, and any confirmed loan terms manually. **Things to Buy** retains prices, links, images, target dates, and purchased status; purchases never change the ledger automatically. Finance never moves money or connects to banks. Existing login, CSRF protection, and request limits apply to all Finance APIs.
 
 Finance checks: `.venv/bin/python -m unittest discover -s backend/tests -q`, then from `frontend/`, `node --test src/utils/*.test.js`, `npm run lint`, and `npm run build`.
 
 Weekly Review on Profile summarizes the selected Monday–Sunday week above the saved Wins, Challenges, and Next focus prompts. Planned tasks are tasks currently due that week; the completion rate counts those finished by the end of the week (or by today for the current week). A project moves forward when one of its tasks is finished that week. XP is earned from task and habit completions during that week. Habit consistency uses currently active habits and elapsed days, so archived habits still contribute XP and active days but historical consistency cannot fully reconstruct when a habit was archived. Past statistics reflect the current saved task due dates and project assignments.
-
-**Ask Lock In** opens a simple chat panel from any page. Ask about relevant saved tasks, habits, projects, or Inbox items; request a plan for today; or name a task or project to break into steps. It shows each proposed task change before you approve it. The assistant cannot delete records or edit multiple records with one click.
 
 ---
 
@@ -90,21 +88,20 @@ npm run dev
 
 The frontend will be running at `http://127.0.0.1:5173` with automatic API proxying to `http://127.0.0.1:8000`.
 
-### Private login and free Groq setup
+### Private login setup
 
 All personal-data API routes require the single-user password, including when the Cloudflare tunnel is active. They return a configuration error until the password hash and session secret are set. Existing saved records are preserved.
 The bundled systemd service and Docker Compose port mapping listen on the host's loopback address, so remote access goes through your configured HTTPS tunnel or reverse proxy.
 
 1. In the project root, run `.venv/bin/python backend/create_login.py`. Enter a new password of at least 12 characters twice. Copy the generated `LOCK_IN_PASSWORD_HASH` and `LOCK_IN_SESSION_SECRET` lines into the ignored `.env` file. Keep the hash's `$` characters exactly as printed. Never put the password itself in `.env`. Run `chmod 600 .env` so only your account can read it.
-2. Create a GroqCloud account at [console.groq.com](https://console.groq.com/). Open [API Keys](https://console.groq.com/keys), choose **Create API Key**, and copy the new key into `.env` as `GROQ_API_KEY=...`. Choose the free plan; do not enable billing or paid fallback. If a key was shared in chat or elsewhere, revoke it in the Groq console and use a new one.
-3. Set `GROQ_MODEL=openai/gpt-oss-20b` in `.env`. This is the verified default free-plan model. The server also permits `openai/gpt-oss-120b`, currently listed on Groq's free plan. Other models are refused so no paid fallback is possible. Set `ALLOWED_ORIGINS` to your exact public origin (including `https://`) and local development origins; do not use `*`.
-4. For an existing background installation, run `./life-system.sh setup` once to install the updated loopback-only service unit, then restart after future `.env` changes with `./life-system.sh restart`. For local development, restart the `uvicorn` process. Open the app and sign in. The assistant's status message explains if its key is still missing.
+2. Set `ALLOWED_ORIGINS` to your exact public origin (including `https://`) and local development origins; do not use `*`.
+3. For an existing background installation, run `./life-system.sh setup` once to install the updated loopback-only service unit, then restart after future `.env` changes with `./life-system.sh restart`. For local development, restart the `uvicorn` process. Open the app and sign in.
 
-The browser receives only a signed HttpOnly session cookie and a per-session request token. The Groq key is read only by the FastAPI process. Each assistant call sends a small relevant subset of app records to Groq, with at most four short conversation messages. Requests are limited to three per minute and 60 per day locally, in addition to Groq's free-plan limits. Suggestions expire after 15 minutes and need individual **Apply** clicks. Live Groq usage should be verified manually after you configure your new key; automated tests use a fake key and mocked responses.
+The browser receives only a signed HttpOnly session cookie and a per-session request token.
 
 ### Vercel deployment
 
-Vercel is a separate backend; this computer's `.env` and SQLite database do not appear there. The Vercel project needs a persistent PostgreSQL `DATABASE_URL` and these **Production** server environment variables: `LOCK_IN_PASSWORD_HASH`, `LOCK_IN_SESSION_SECRET`, `GROQ_API_KEY`, and `GROQ_MODEL=openai/gpt-oss-20b`. Add credentials as Vercel **Secret** variables, never as `VITE_` frontend variables. Keep the database URL already attached to the project; replacing it can disconnect existing saved data. Redeploy after changing environment variables. The backend refuses temporary SQLite storage on Vercel, and its login and assistant limits use shared database counters across function instances.
+Vercel is a separate backend; this computer's `.env` and SQLite database do not appear there. The Vercel project needs a persistent PostgreSQL `DATABASE_URL` and these **Production** server environment variables: `LOCK_IN_PASSWORD_HASH` and `LOCK_IN_SESSION_SECRET`. Add credentials as Vercel **Secret** variables, never as `VITE_` frontend variables. Keep the database URL already attached to the project; replacing it can disconnect existing saved data. Redeploy after changing environment variables. The backend refuses temporary SQLite storage on Vercel, and its login and finance request limits use shared database counters across function instances.
 
 Do not copy this computer's `.env` into Vercel: it includes a local SQLite URL. If the Vercel database already has records, inspect and back them up before migrating any local records into it.
 

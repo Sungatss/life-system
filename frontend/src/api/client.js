@@ -66,9 +66,6 @@ export const api = {
       setCsrfToken(null);
     }
   },
-  assistantStatus: () => request('/api/assistant/status'),
-  askAssistant: (data) => request('/api/assistant/ask', { method: 'POST', body: JSON.stringify(data) }),
-  applyAssistantProposal: (id) => request(`/api/assistant/proposals/${encodeURIComponent(id)}/apply`, { method: 'POST' }),
   getProfile: () => request('/api/profile'),
   updateProfile: (data) => request('/api/profile', { method: 'PUT', body: JSON.stringify(data) }),
   getReminderConfig: () => request('/api/reminders/config'),

@@ -32,6 +32,13 @@ def drop_daily_notes_if_present(engine):
             connection.execute(text("DROP TABLE daily_notes"))
 
 
+def drop_assistant_proposals_if_present(engine):
+    """Remove the retired AI assistant's temporary suggestions."""
+    if inspect(engine).has_table("assistant_proposals"):
+        with _transaction(engine) as connection:
+            connection.execute(text("DROP TABLE assistant_proposals"))
+
+
 def add_task_description_if_missing(engine):
     """Keep existing task rows usable after adding optional descriptions."""
     columns = {column["name"] for column in inspect(engine).get_columns("tasks")}

@@ -138,7 +138,7 @@ class FinanceTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             finance.PurchasePlanInput(title="Item", estimated_minor=0)
 
-    def test_finance_rate_limit_is_independent_of_assistant_quota(self):
+    def test_finance_rate_limit_allows_120_requests_per_minute(self):
         with auth._lock:
             auth._finance_minute.clear()
         for _ in range(120):

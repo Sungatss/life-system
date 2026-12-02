@@ -128,7 +128,7 @@ body { background: var(--bg-primary); }
   .app-sidebar, .cockpit-date-banner, .cockpit-section, .contribution-container,
   .project-rail, .profile-hero, .profile-stats > div, .reminder-settings,
   .navigation-settings, .progress-card, .login-card, .theme-menu,
-  .modal-content, .assistant-dialog
+  .modal-content
 ) {
   -webkit-backdrop-filter: blur(20px) saturate(100%);
   backdrop-filter: blur(20px) saturate(100%);
@@ -138,11 +138,10 @@ body { background: var(--bg-primary); }
   border-color: var(--border-subtle);
   background: linear-gradient(130deg, rgba(35, 42, 41, 0.74), rgba(21, 27, 28, 0.91) 58%, rgba(18, 23, 24, 0.88));
 }
-[data-theme='glass-green'] :is(.modal-content, .assistant-dialog, .theme-menu, .login-card) {
+[data-theme='glass-green'] :is(.modal-content, .theme-menu, .login-card) {
   background: rgba(23, 29, 30, 0.96);
 }
 [data-theme='glass-green'] .modal-overlay { background: rgba(7, 11, 12, 0.78); }
-[data-theme='glass-green'] .assistant-dialog::backdrop { background: rgba(7, 11, 12, 0.78); }
 [data-theme='glass-green'] .brand-avatar { background: #303b3b; }
 [data-theme='bloom'] body { background: var(--bg-primary); }
 [data-theme='bloom'] .app-sidebar {
@@ -239,8 +238,6 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .sidebar-link svg { flex: none; }
 .sidebar-link:hover { background: var(--bg-subtle); color: var(--text-primary); }
 .sidebar-link.active { background: var(--bg-subtle); color: var(--text-primary); font-weight: 600; }
-.sidebar-assistant { flex: none; color: var(--text-primary); font-weight: 550; }
-.sidebar-assistant-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-left: -5px; border-radius: 50%; background: var(--accent); color: var(--bg-primary); }
 .sidebar-footer { display: flex; flex-direction: column; flex: none; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
 .sidebar-profile { padding-inline: 8px; gap: 10px; min-height: 56px; }
 .sidebar-profile img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
@@ -250,7 +247,6 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .sidebar-collapsed .sidebar-top { justify-content: center; padding: 0; }
 .sidebar-collapsed .brand, .sidebar-collapsed .sidebar-label, .sidebar-collapsed .sidebar-section-label { display: none; }
 .sidebar-collapsed .sidebar-link { justify-content: center; padding: 9px; }
-.sidebar-collapsed .sidebar-assistant-icon { margin: 0; }
 .sidebar-backdrop { display: none; }
 .app-header {
   position: sticky;
@@ -613,7 +609,6 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
   .mobile-sidebar-open .sidebar-section-label { display: block; }
   .mobile-sidebar-open .brand-label, .mobile-sidebar-open .sidebar-label { display: inline; }
   .mobile-sidebar-open .sidebar-link { justify-content: flex-start; padding: 9px 12px; }
-  .mobile-sidebar-open .sidebar-assistant-icon { margin-left: -5px; }
   .app-main { padding-top: 24px; }
   .cockpit-date-banner { padding: 22px; }
   .weekly-days-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(150px, 38%); overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
@@ -682,9 +677,8 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura']) :is(.modal-overlay, .sidebar-backdrop, .reward-feedback-level) {
   background: var(--bg-primary);
 }
-[data-theme='dark-gray'] .assistant-dialog::backdrop { background: #121212; }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura']) :is(
-  .app-sidebar, .theme-menu, .modal-content, .assistant-dialog, .cat-pet-bubble,
+  .app-sidebar, .theme-menu, .modal-content, .cat-pet-bubble,
   .reward-xp-toast, .reward-level-popup, .mode-btn.active
 ) {
   box-shadow: var(--shadow-subtle);

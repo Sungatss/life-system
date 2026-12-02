@@ -5,7 +5,7 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
-# Read only the tunnel token. The app's login and Groq secrets stay out of this process.
+# Read only the tunnel token. The app's login secrets stay out of this process.
 CLOUDFLARE_TUNNEL_TOKEN=""
 if [ -f "$DIR/.env" ]; then
     while IFS= read -r line || [ -n "$line" ]; do

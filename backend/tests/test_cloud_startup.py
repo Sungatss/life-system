@@ -31,6 +31,7 @@ class CloudStartupTests(unittest.TestCase):
         engine = create_engine("sqlite:///:memory:")
         with engine.begin() as connection:
             connection.execute(text("CREATE TABLE daily_notes (id INTEGER PRIMARY KEY, content TEXT)"))
+            connection.execute(text("CREATE TABLE assistant_proposals (id VARCHAR(32) PRIMARY KEY)"))
         Base.metadata.create_all(engine)
         with Session(engine) as db:
             db.add(models.Project(name="Exams", plan="Study weekly"))
@@ -55,6 +56,7 @@ class CloudStartupTests(unittest.TestCase):
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.RateWindow)), 0)
             with engine.connect() as connection:
                 self.assertFalse(connection.dialect.has_table(connection, "daily_notes"))
+                self.assertFalse(connection.dialect.has_table(connection, "assistant_proposals"))
         finally:
             main.engine, main.db_startup_error = original_engine, original_error
             engine.dispose()
@@ -64,12 +66,12 @@ class CloudStartupTests(unittest.TestCase):
         Base.metadata.create_all(engine)
         try:
             with patch.dict("os.environ", {"VERCEL": "1"}), patch("backend.app.auth.time.time", return_value=1_700_000_100):
-                for _ in range(3):
+                for _ in range(120):
                     with Session(engine) as db:
-                        auth.assistant_limit(db)
+                        auth.finance_limit(db)
                 with Session(engine) as db:
                     with self.assertRaises(HTTPException) as error:
-                        auth.assistant_limit(db)
+                        auth.finance_limit(db)
                     self.assertEqual(error.exception.status_code, 429)
                 for _ in range(5):
                     with Session(engine) as db:

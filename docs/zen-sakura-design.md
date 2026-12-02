@@ -17,9 +17,9 @@ The required palette is preserved: background `#F7F4ED`, cards `#FFFCF7`, sideba
 
 ## Coverage
 
-The theme applies to Today, Tasks (list/compact/board), Habits, Calendar, Inbox, Projects, Goals, Finance (all five sections), Profile, and Weekly Review. Shared styling covers login, edit dialogs, assistant messages and proposals, theme dropdown, filter panel, tooltip text, selected/error/disabled/focus states, pet speech bubbles, and reward overlays.
+The theme applies to Today, Tasks (list/compact/board), Habits, Calendar, Inbox, Projects, Goals, Finance (all five sections), Profile, and Weekly Review. Shared styling covers login, edit dialogs, theme dropdown, filter panel, tooltip text, selected/error/disabled/focus states, pet speech bubbles, and reward overlays.
 
-Artwork has its own date-header grid cell. On narrow screens it moves below the date controls. Sidebar expansion/collapse, responsive navigation, date picking, filters, task/habit actions, assistant behavior, APIs, and stored data remain unchanged. Other themes retain their styling.
+Artwork has its own date-header grid cell. On narrow screens it moves below the date controls. Sidebar expansion/collapse, responsive navigation, date picking, filters, task/habit actions, APIs, and stored data remain unchanged. Other themes retain their styling.
 
 ## Validation
 
