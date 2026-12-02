@@ -629,6 +629,15 @@ else:
     if not os.path.isdir(frontend_dist) and os.path.isdir("/frontend/dist"):
         frontend_dist = "/frontend/dist"
 
+def resolve_frontend_file(dist_root: str, requested: str) -> Optional[str]:
+    """Return a file inside dist_root, or None. Rejects '..', absolute paths and outward symlinks."""
+    root = os.path.realpath(dist_root)
+    target = os.path.realpath(os.path.join(root, requested))
+    if os.path.commonpath([root, target]) != root or not os.path.isfile(target):
+        return None
+    return target
+
+
 if os.path.isdir(frontend_dist):
     assets_dir = os.path.join(frontend_dist, "assets")
     if os.path.isdir(assets_dir):
@@ -638,8 +647,8 @@ if os.path.isdir(frontend_dist):
     async def serve_spa(full_path: str):
         if full_path.startswith("api"):
             raise HTTPException(status_code=404, detail="API route not found")
-        target_file = os.path.join(frontend_dist, full_path)
-        if os.path.isfile(target_file):
+        target_file = resolve_frontend_file(frontend_dist, full_path)
+        if target_file:
             return FileResponse(target_file)
         index_file = os.path.join(frontend_dist, "index.html")
         if os.path.isfile(index_file):
