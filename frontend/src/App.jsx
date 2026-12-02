@@ -1,16 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import TodayPage from './pages/TodayPage';
-import TasksPage from './pages/TasksPage';
-import HabitsPage from './pages/HabitsPage';
 import ProgressCard from './components/ProgressCard';
-import InboxPage from './pages/InboxPage';
-import ProjectsPage from './pages/ProjectsPage';
-import GoalsPage from './pages/GoalsPage';
-import ProfilePage from './pages/ProfilePage';
-import CalendarPage from './pages/CalendarPage';
-import FinancePage from './pages/FinancePage';
-import SettingsPage from './pages/SettingsPage';
 import RewardFeedback from './components/RewardFeedback';
 import LoginScreen from './components/LoginScreen';
 import CatPet from './components/CatPet';
@@ -20,6 +11,28 @@ import { getTheme } from './theme';
 import { getFont } from './fonts';
 import { stopRewardAudio, unlockRewardAudio } from './utils/rewardSound';
 import { getHiddenPages, saveHiddenPages } from './utils/navigationPreferences';
+
+// Today ships in the main bundle; other pages load on demand and are prefetched when idle.
+const pageLoaders = {
+  inbox: () => import('./pages/InboxPage'),
+  projects: () => import('./pages/ProjectsPage'),
+  goals: () => import('./pages/GoalsPage'),
+  calendar: () => import('./pages/CalendarPage'),
+  finance: () => import('./pages/FinancePage'),
+  tasks: () => import('./pages/TasksPage'),
+  habits: () => import('./pages/HabitsPage'),
+  profile: () => import('./pages/ProfilePage'),
+  settings: () => import('./pages/SettingsPage'),
+};
+const InboxPage = lazy(pageLoaders.inbox);
+const ProjectsPage = lazy(pageLoaders.projects);
+const GoalsPage = lazy(pageLoaders.goals);
+const CalendarPage = lazy(pageLoaders.calendar);
+const FinancePage = lazy(pageLoaders.finance);
+const TasksPage = lazy(pageLoaders.tasks);
+const HabitsPage = lazy(pageLoaders.habits);
+const ProfilePage = lazy(pageLoaders.profile);
+const SettingsPage = lazy(pageLoaders.settings);
 
 const views = ['today', 'inbox', 'projects', 'goals', 'calendar', 'finance', 'tasks', 'habits', 'profile', 'settings'];
 const resolveView = (hash) => hash === 'review' ? 'profile' : views.includes(hash) ? hash : 'today';
@@ -88,6 +101,18 @@ export default function App() {
     window.addEventListener('lock-in:auth-required', signedOut);
     return () => { active = false; window.removeEventListener('lock-in:auth-required', signedOut); };
   }, []);
+
+  // Fetch the remaining pages after sign-in so navigation is instant and they are cached offline.
+  useEffect(() => {
+    if (!authState.authenticated) return undefined;
+    const prefetch = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, 1500);
+    return () => clearTimeout(id);
+  }, [authState.authenticated]);
 
   // Apply theme to document element
   useEffect(() => {
@@ -190,6 +215,7 @@ export default function App() {
       />
       <div className="app-container" inert={isNarrow && mobileSidebarOpen}>
         <main className="app-main" id="main-content">
+          <Suspense fallback={<div className="empty-state" role="status"><p>Loading…</p></div>}>
           {['tasks', 'habits'].includes(activeTab) && <ProgressCard />}
           {activeTab === 'today' && (
             <TodayPage
@@ -221,6 +247,7 @@ export default function App() {
               onSignOut={signOut}
             />
           )}
+          </Suspense>
         </main>
       </div>
 
