@@ -16,7 +16,7 @@ import {
   Save,
   Check,
 } from 'lucide-react';
-import { marked } from 'marked';
+import { renderSafeMarkdown } from '../utils/markdown';
 
 export default function WeeklyReviewPage() {
   const todayStr = getLocalDateStr();
@@ -159,11 +159,7 @@ export default function WeeklyReviewPage() {
   // Render markdown helper
   const renderMarkdown = (content) => {
     if (!content.trim()) return '<p class="preview-empty">No reflection written yet.</p>';
-    try {
-      return marked.parse(content, { breaks: true, gfm: true });
-    } catch {
-      return content;
-    }
+    return renderSafeMarkdown(content);
   };
 
   return (
