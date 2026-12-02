@@ -116,9 +116,16 @@ export default function App() {
 
   // Apply theme to document element
   useEffect(() => {
+    // Swap themes in one frame: without this every colour transition fires at once and the switch smears.
+    const freeze = document.createElement('style');
+    freeze.textContent = '*, *::before, *::after { transition: none !important; }';
+    document.head.appendChild(freeze);
     document.documentElement.setAttribute('data-theme', theme);
+    void window.getComputedStyle(document.body).opacity; // Apply the new colours before transitions return.
+    const frame = requestAnimationFrame(() => freeze.remove());
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getTheme(theme).background);
     localStorage.setItem('life-system-theme', theme);
+    return () => { cancelAnimationFrame(frame); freeze.remove(); };
   }, [theme]);
 
   useEffect(() => {

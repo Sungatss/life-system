@@ -150,7 +150,9 @@
 [data-theme='zen-sakura'] :is(.task-card, .habit-card) { padding: 17px; }
 [data-theme='zen-sakura'] .habit-card { flex-wrap: wrap; }
 [data-theme='zen-sakura'] .habit-card-actions { flex-wrap: wrap; }
-[data-theme='zen-sakura'] :is(.task-card, .habit-card):hover { background: #f3eee5; border-color: #c8bcaa; }
+@media (hover: hover) {
+  [data-theme='zen-sakura'] :is(.task-card, .habit-card):hover { background: #f3eee5; border-color: #c8bcaa; }
+}
 [data-theme='zen-sakura'] .today-event-card { padding: 17px 18px; border-left: 3px solid var(--accent); }
 [data-theme='zen-sakura'] .today-event-card.is-deadline { border-left-color: var(--danger); }
 [data-theme='zen-sakura'] .today-event-heading strong { font-size: 14px; }

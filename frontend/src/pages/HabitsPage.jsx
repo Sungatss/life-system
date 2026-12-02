@@ -120,6 +120,7 @@ export default function HabitsPage() {
     <div className="habits-page">
       <div className="cockpit-date-banner">
         <h1 className="cockpit-title">Habits</h1>
+        <p className="page-intro">Small things, done daily. Check them off and watch the streak grow.</p>
       </div>
 
       {/* GitHub-style Contribution Heatmap for Habits & Notes */}

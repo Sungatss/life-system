@@ -1,9 +1,10 @@
-.cat-pet-world { position: fixed; inset: 0; z-index: 35; pointer-events: none; }
+/* Above the sidebar (60) where Yuki lives; below menus (70), dialogs (100) and rewards. */
+.cat-pet-world { position: fixed; inset: 0; z-index: 65; pointer-events: none; }
 .app-shell .app-main { padding-bottom: 96px; }
 .cat-pet-home { position: absolute; width: 116px; height: 78px; }
 .cat-pet-world.is-walking .cat-pet-home { transition: left var(--walk-duration) cubic-bezier(.38, .08, .62, .92); }
 .cat-pet-world.is-dragging .cat-pet-home, .cat-pet-world.is-paused .cat-pet-home { transition: none; }
-.cat-pet-animal { position: absolute; inset: 0; width: 116px; height: 78px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; cursor: grab; touch-action: none; user-select: none; pointer-events: auto; }
+.cat-pet-animal { position: absolute; top: 0; left: 0; width: 116px; height: 78px; transform: scale(var(--cat-scale, 1)); transform-origin: 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; cursor: grab; touch-action: none; user-select: none; pointer-events: auto; }
 .cat-pet-world.is-dragging .cat-pet-animal { cursor: grabbing; }
 .cat-pet-animal:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cat-pet-sprite { position: relative; display: block; width: 116px; height: 78px; transform: scaleX(var(--pet-facing, 1)); }

@@ -183,6 +183,18 @@ button { -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 :where(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 .skip-link {
   position: fixed;
   z-index: 200;
@@ -381,7 +393,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .task-card, .habit-card, .weekly-kpi-card, .weekly-day-card, .reflection-prompt-card, .preview-block { border-radius: var(--radius-md); }
 .task-card, .habit-card { padding: 15px 16px; background: var(--bg-elevated); transition: background 0.16s ease, border-color 0.16s ease; }
 .task-card, .habit-card { position: relative; }
-.task-card:hover, .habit-card:hover { border-color: var(--border-strong); background: var(--bg-surface-hover); }
+@media (hover: hover) {
+  .task-card:hover, .habit-card:hover { border-color: var(--border-strong); background: var(--bg-surface-hover); }
+}
 .task-card.completion-flash, .habit-card.completion-flash { animation: completion-card-pulse 750ms ease-out; }
 .completion-flash .custom-checkbox.checked, .completion-flash .habit-check-btn.completed { animation: completion-check-pop 600ms cubic-bezier(.2, 1.5, .4, 1); }
 .completion-flash::after {
@@ -635,6 +649,17 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
   .task-meta { justify-content: flex-end; }
   .habit-card-actions { justify-content: space-between; }
   .history-grid-container { display: flex; overflow-x: auto; max-width: 100%; }
+  /* Chips wrap under the title instead of running off the card edge. */
+  .task-main-row .task-meta { flex: 1 1 calc(100% - 32px); min-width: 0; flex-shrink: 1; }
+  /* A shallower step indent leaves room for step text beside its two actions. */
+  .subtask-section { margin-left: 12px; padding-left: 10px; }
+  .subtask-row { gap: 6px; }
+  .subtask-add-button, .subtask-add-form, .subtask-error { margin-left: 12px; }
+  /* Habit history keeps one line; its status sits on the line below. */
+  .habit-info { width: 100%; }
+  .habit-history-row { flex-wrap: wrap; row-gap: 6px; }
+  .habit-history-row .habit-status-text { flex-basis: 100%; }
+  .habit-card-actions { width: 100%; }
   .section-header { flex-wrap: wrap; }
   .weekly-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -704,3 +729,26 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 @keyframes solid-dark-toast-in { from { transform: translateY(-22px) scale(.85); } to { transform: translateY(0) scale(1); } }
 @keyframes solid-dark-level-in { from { transform: translateY(25px) scale(.72); } to { transform: translateY(0) scale(1); } }
 @keyframes solid-dark-bubble-in { from { transform: translateY(4px); } to { transform: translateY(0); } }
+
+/* ---- Interaction polish ---- */
+
+/* Pressed buttons dip to 96% so taps feel physical. Disabled buttons never move. */
+:is(.btn-secondary, .action-btn-subtle) { transition-property: background-color, border-color, color, box-shadow, opacity, scale; transition-duration: 0.15s; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn-primary, .btn-secondary, .icon-btn, .action-btn-subtle, .habit-check-btn, .custom-checkbox,
+      .mode-btn, .filter-pill, .date-nav-btn, .btn-today-return, .btn-review-preview, .task-view-tabs button):not(:disabled):active {
+    scale: 0.96;
+  }
+}
+
+/* Controls that draw their own pressed state skip the grey mobile tap flash. */
+button, .sidebar-link { -webkit-tap-highlight-color: transparent; }
+
+/* Scrolling past the end of a dialog, menu or drawer never scrolls the page behind it. */
+.modal-content, .theme-menu, .app-sidebar, .sidebar-content { overscroll-behavior: contain; }
+
+@media (max-width: 640px) {
+  /* List · Board · Calendar stay on one line on phones. */
+  .task-view-tabs { flex-wrap: nowrap; max-width: 100%; }
+  .task-view-tabs button { padding-inline: 10px; white-space: nowrap; }
+}

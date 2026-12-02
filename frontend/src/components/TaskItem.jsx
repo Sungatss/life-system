@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Edit2, Calendar, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Edit2, Calendar, CalendarClock, Plus, Trash2, X } from 'lucide-react';
 import TaskEditModal from './TaskEditModal';
-import { getLocalDateStr } from '../utils/date';
+import { formatDueLabel, formatLongDate, getLocalDateStr } from '../utils/date';
 import { api } from '../api/client';
 import { useCompletionFlash } from './useCompletionFlash';
 
@@ -86,7 +86,6 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, onSubtask
 
   const todayStr = getLocalDateStr();
   const isOverdue = !task.completed && task.due_date && task.due_date < todayStr;
-  const isDueToday = task.due_date === todayStr;
   const subtasks = task.subtasks || [];
   const completedSteps = subtasks.filter((step) => step.completed).length;
   const completionPromptVisible = showCompletionPrompt && !task.completed && subtasks.length > 0 && completedSteps === subtasks.length;
@@ -134,7 +133,13 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, onSubtask
             {task.priority && task.priority !== 'none' && <span className={`priority-tag priority-${task.priority}`}>{task.priority}</span>}
             {task.category && <span className="category-tag">{task.category}</span>}
             {task.project_name && <span className="category-tag">{task.project_name}</span>}
-            {task.due_date && <span className={`due-tag ${isOverdue ? 'overdue' : ''}`}><Calendar size={12} />{isDueToday ? 'Today' : task.due_date}</span>}
+            {task.due_date && (
+              <span className={`due-tag ${isOverdue ? 'overdue' : ''}`} title={`${isOverdue ? 'Overdue · was due ' : 'Due '}${formatLongDate(task.due_date)}`}>
+                {isOverdue ? <CalendarClock size={12} aria-hidden="true" /> : <Calendar size={12} aria-hidden="true" />}
+                {isOverdue && <span className="sr-only">Overdue, was due </span>}
+                {formatDueLabel(task.due_date, todayStr)}
+              </span>
+            )}
             <div className="task-actions">
               <button type="button" className="action-btn-subtle" onClick={openModal} title="Edit task" aria-label={`Edit ${task.title}`}><Edit2 size={13} /></button>
             </div>

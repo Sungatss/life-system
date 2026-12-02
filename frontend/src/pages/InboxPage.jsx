@@ -122,6 +122,7 @@ export default function InboxPage() {
     <div className="inbox-page">
       <div className="cockpit-date-banner inbox-banner">
         <h1 className="cockpit-title">Inbox</h1>
+        <p className="page-intro">Capture a thought now and sort it out later.</p>
       </div>
 
       <section className="cockpit-section inbox-section" aria-labelledby="inbox-capture-heading">

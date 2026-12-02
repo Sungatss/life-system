@@ -204,6 +204,7 @@ export default function ProjectsPage() {
     <div className="projects-page">
       <div className="cockpit-date-banner">
         <h1 className="cockpit-title">Projects</h1>
+        <p className="page-intro">Keep a plan for each project, with the tasks that move it forward.</p>
       </div>
 
       <section className="cockpit-section project-create" aria-label="Create a project">

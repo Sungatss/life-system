@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import './CatPet.css';
 
-const POSITION_KEY = 'life-system-yuki-position-v1';
+// v2: Yuki's home moved into the sidebar, so older saved spots over page content reset once.
+const POSITION_KEY = 'life-system-yuki-position-v2';
 const CAT_WIDTH = 116;
 const CAT_HEIGHT = 78;
+// On an icon rail (mobile or collapsed sidebar) Yuki curls up small enough to fit inside it.
+const RAIL_SCALE = 0.46;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const pagePhrases = {
@@ -27,12 +30,17 @@ const thoughts = [
 ];
 const reactions = ['happy', 'curious', 'playing', 'sleeping', 'stretching'];
 
+// A saved spot, or null to rest at home in the sidebar.
 function readPosition() {
-  const fallback = { x: Math.max(72, window.innerWidth - 160), y: Math.max(8, window.innerHeight - CAT_HEIGHT - 8) };
   try {
     const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null');
-    return Number.isFinite(saved?.x) && Number.isFinite(saved?.y) ? saved : fallback;
-  } catch { return fallback; }
+    return Number.isFinite(saved?.x) && Number.isFinite(saved?.y) ? saved : null;
+  } catch { return null; }
+}
+
+// Top of the sidebar's Settings/Profile footer: Yuki rests just above it.
+function measureFooterTop() {
+  return document.querySelector('.sidebar-footer')?.getBoundingClientRect().top ?? window.innerHeight - 140;
 }
 
 function CatArt({ mode, facing }) {
@@ -55,6 +63,7 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
   const [position, setPosition] = useState(readPosition);
+  const [footerTop, setFooterTop] = useState(measureFooterTop);
   const [facing, setFacing] = useState(1);
   const [mode, setMode] = useState('sleeping');
   const [walkDuration, setWalkDuration] = useState(1800);
@@ -63,21 +72,35 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
   const [dragging, setDragging] = useState(false);
   const homeRef = useRef(null);
   const pointerRef = useRef(null);
-  const homeAnchorRef = useRef(position);
+  const [anchor, setAnchor] = useState(position);
   const touchCountRef = useRef(0);
   const messageIdRef = useRef(0);
   const lastPointerUpRef = useRef(0);
 
-  const rail = viewport.width <= 900 ? 56 : sidebarExpanded ? 256 : 68;
-  const maxX = Math.max(8, viewport.width - CAT_WIDTH - 8);
-  const minX = Math.min(rail + 8, maxX);
-  const maxY = Math.max(8, viewport.height - CAT_HEIGHT - 8);
-  const minY = Math.min(48, maxY);
-  const displayX = clamp(position.x, minX, maxX);
-  const displayY = clamp(position.y, minY, maxY);
-  const bubbleWidth = Math.min(240, Math.max(0, viewport.width - rail - 16));
-  const bubbleLeft = clamp(displayX + CAT_WIDTH / 2 - bubbleWidth / 2, minX, Math.max(minX, viewport.width - bubbleWidth - 8));
-  const tailLeft = clamp(displayX + CAT_WIDTH / 2 - bubbleLeft, 16, Math.max(16, bubbleWidth - 16));
+  const narrow = viewport.width <= 900;
+  const onRail = narrow || !sidebarExpanded;
+  const rail = narrow ? 56 : sidebarExpanded ? 256 : 68;
+  const scale = onRail ? RAIL_SCALE : 1;
+  const catWidth = Math.round(CAT_WIDTH * scale);
+  const catHeight = Math.round(CAT_HEIGHT * scale);
+  // Home is the empty sidebar space above Settings, so Yuki never covers page controls.
+  const homeX = onRail ? Math.round((rail - catWidth) / 2) : 20;
+  const homeY = Math.max(48, footerTop - catHeight - 10);
+  // On a rail she stays inside it; with the full sidebar she may be dragged anywhere.
+  const minX = onRail ? homeX : 8;
+  const maxX = onRail ? homeX : Math.max(8, viewport.width - catWidth - 8);
+  const minY = Math.min(48, homeY);
+  const maxY = onRail ? homeY : Math.max(8, viewport.height - catHeight - 8);
+  const displayX = clamp(position?.x ?? homeX, minX, maxX);
+  const displayY = clamp(position?.y ?? homeY, minY, maxY);
+  const anchorX = clamp(anchor?.x ?? homeX, minX, maxX);
+  const inSidebar = anchorX + catWidth <= rail;
+  // Walks stay in the area she lives in: the sidebar, or near her chosen spot on the page.
+  const roamMin = onRail ? homeX : inSidebar ? 8 : Math.max(rail + 8, anchorX - 170);
+  const roamMax = onRail ? homeX : inSidebar ? Math.max(8, rail - catWidth - 8) : Math.min(maxX, anchorX + 170);
+  const bubbleWidth = Math.min(240, Math.max(0, viewport.width - 16));
+  const bubbleLeft = clamp(displayX + catWidth / 2 - bubbleWidth / 2, 8, Math.max(8, viewport.width - bubbleWidth - 8));
+  const tailLeft = clamp(displayX + catWidth / 2 - bubbleLeft, 16, Math.max(16, bubbleWidth - 16));
   const bubbleBelow = displayY < 145;
 
   const showBubble = (text) => {
@@ -85,7 +108,7 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
     setBubble({ id: messageIdRef.current, text });
   };
   const savePosition = (next) => {
-    homeAnchorRef.current = next;
+    setAnchor(next);
     try { localStorage.setItem(POSITION_KEY, JSON.stringify(next)); }
     catch { /* Dragging still works if device storage is unavailable. */ }
   };
@@ -114,6 +137,12 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
     };
   }, []);
 
+  // Re-measure the sidebar footer when the layout changes.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setFooterTop(measureFooterTop()));
+    return () => window.cancelAnimationFrame(frame);
+  }, [viewport, sidebarExpanded]);
+
   useEffect(() => {
     if (!bubble) return undefined;
     const timer = window.setTimeout(() => setBubble(null), 5200);
@@ -130,20 +159,18 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
       const choice = Math.random();
       if (choice < .16) { setMode('sleeping'); return; }
       if (choice < .28) { setMode('stretching'); return; }
-      const anchor = clamp(homeAnchorRef.current.x, minX, maxX);
-      const roamMin = Math.max(minX, anchor - 170);
-      const roamMax = Math.min(maxX, anchor + 170);
+      if (roamMax - roamMin < 40) { setMode('curious'); return; }
       const direction = displayX > roamMax - 35 ? -1 : displayX < roamMin + 35 ? 1 : Math.random() < .5 ? -1 : 1;
       const target = clamp(displayX + direction * (45 + Math.random() * 105), roamMin, roamMax);
       const distance = Math.abs(target - displayX);
       if (distance < 16) { setMode('curious'); return; }
       setFacing(target < displayX ? 1 : -1);
       setWalkDuration(clamp(Math.round(distance / (48 + Math.random() * 25) * 1000), 700, 3000));
-      setPosition((current) => ({ ...current, x: target }));
+      setPosition({ x: target, y: displayY });
       setMode('walking');
     }, 2800 + Math.random() * 4300);
     return () => window.clearTimeout(timer);
-  }, [mode, walkDuration, tabHidden, paused, pressed, dragging, reducedMotion, bubble, displayX, minX, maxX]);
+  }, [mode, walkDuration, tabHidden, paused, pressed, dragging, reducedMotion, bubble, displayX, displayY, roamMin, roamMax]);
 
   const handlePointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -211,7 +238,7 @@ export default function CatPet({ activeTab, paused = false, sidebarExpanded = fa
   };
 
   return <div className={`cat-pet-world is-${mode}${dragging ? ' is-dragging' : ''}${bubbleBelow ? ' is-below' : ''}${paused ? ' is-paused' : ''}`}>
-    <div className="cat-pet-home" ref={homeRef} style={{ left: `${displayX}px`, top: `${displayY}px`, '--walk-duration': `${walkDuration}ms` }}>
+    <div className="cat-pet-home" ref={homeRef} style={{ left: `${displayX}px`, top: `${displayY}px`, width: `${catWidth}px`, height: `${catHeight}px`, '--cat-scale': scale, '--walk-duration': `${walkDuration}ms` }}>
       {bubble && <div className="cat-pet-bubble" role="status" style={{ left: `${bubbleLeft - displayX}px`, width: `${bubbleWidth}px`, '--bubble-tail-left': `${tailLeft}px` }}>
         <span className="cat-pet-bubble-name">Yuki</span>
         <span>{bubble.text}</span>
