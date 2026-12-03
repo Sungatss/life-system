@@ -5,6 +5,14 @@ export const TASK_PRIORITIES = [
   { value: 'none', label: 'No priority' },
 ];
 
+// "action": one concrete step (send a doc). "long_term": ongoing work that takes many actions (learn X).
+export const TASK_KINDS = [
+  { value: 'action', label: 'One action', hint: 'A single concrete step, like "send the doc"' },
+  { value: 'long_term', label: 'Long-term', hint: 'Ongoing work over many actions, like "learn Spanish"' },
+];
+
+export const taskKind = (task) => (task.kind === 'long_term' ? 'long_term' : 'action');
+
 export const TASK_SORT_OPTIONS = [
   { value: 'newest', label: 'Recently added' },
   { value: 'priority-high', label: 'Priority: high first' },
@@ -25,11 +33,12 @@ export function getTaskAreas(tasks) {
     .sort((left, right) => left.localeCompare(right));
 }
 
-export function filterAndSortTasks(tasks, { status, priorities, area, sortBy }) {
+export function filterAndSortTasks(tasks, { status, priorities, area, kind = '', sortBy }) {
   const visible = tasks.filter((task) => {
     if (status === 'active' && task.completed) return false;
     if (status === 'completed' && !task.completed) return false;
     if (priorities.length && !priorities.includes(task.priority || 'none')) return false;
+    if (kind && taskKind(task) !== kind) return false;
     if (area === '__none__' && task.category) return false;
     if (area && area !== '__none__' && task.category !== area) return false;
     return true;

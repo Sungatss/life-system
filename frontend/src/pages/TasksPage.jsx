@@ -15,15 +15,15 @@ export default function TasksPage({ onNavigateToCalendar, showCalendar = true })
   const [query, setQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState({});
   const { settings, change, reset } = useTaskViewSettings('tasks', 'active');
-  const { status, priorities, area, sortBy, pinned } = settings;
+  const { status, priorities, area, kind, sortBy, pinned } = settings;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
   const searchRef = useRef(null);
   const today = getLocalDateStr();
   const areas = getTaskAreas(tasks);
-  const visibleTasks = searchTasks(filterAndSortTasks(tasks, { status, priorities, area, sortBy }), query);
-  const hasFilters = status !== 'all' || priorities.length > 0 || Boolean(area) || Boolean(query.trim());
+  const visibleTasks = searchTasks(filterAndSortTasks(tasks, { status, priorities, area, kind, sortBy }), query);
+  const hasFilters = status !== 'all' || priorities.length > 0 || Boolean(area) || Boolean(kind) || Boolean(query.trim());
   const summary = getTaskSummary(tasks, today);
   const listSections = getTaskListSections(visibleTasks, today, sortBy);
   const listGrouping = sortBy.startsWith('priority') ? 'priority' : sortBy.startsWith('area') ? 'area' : 'due date';
@@ -164,6 +164,8 @@ export default function TasksPage({ onNavigateToCalendar, showCalendar = true })
           onAreaChange={(value) => change({ area: value })}
           areas={areas}
           hasUnassignedArea={tasks.some((task) => !task.category)}
+          kind={kind}
+          onKindChange={(value) => change({ kind: value })}
           sortBy={sortBy}
           onSortChange={(value) => change({ sortBy: value })}
           pinned={pinned}

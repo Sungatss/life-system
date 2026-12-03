@@ -84,6 +84,8 @@ class Task(Base):
     description = Column(Text, default="", nullable=False)
     completed = Column(Boolean, default=False, nullable=False, index=True)
     priority = Column(String(20), default="none", nullable=False)  # "none", "low", "medium", "high"
+    # "action": one concrete step (send a doc). "long_term": ongoing work that takes many actions (learn X).
+    kind = Column(String(16), default="action", server_default="action", nullable=False)
     due_date = Column(String(10), nullable=True, index=True)  # Format: YYYY-MM-DD or None
     category = Column(String(100), nullable=True)
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)

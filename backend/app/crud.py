@@ -174,6 +174,7 @@ def create_task(db: Session, task_in: schemas.TaskCreate) -> models.Task:
         description=task_in.description.strip(),
         completed=bool(task_in.completed),
         priority=task_in.priority or "none",
+        kind=task_in.kind,
         due_date=task_in.due_date or None,
         category=task_in.category.strip() if task_in.category else None,
         project_id=task_in.project_id,
@@ -214,6 +215,8 @@ def update_task(db: Session, task_id: int, task_in: schemas.TaskUpdate) -> Optio
         task.description = (data["description"] or "").strip()
     if "priority" in data:
         task.priority = data["priority"] or "none"
+    if data.get("kind"):
+        task.kind = data["kind"]
     if "due_date" in data:
         task.due_date = data["due_date"] or None
     if "category" in data:

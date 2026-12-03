@@ -1,15 +1,16 @@
 import React, { useId, useState } from 'react';
 import { ChevronDown, Pin, SlidersHorizontal } from 'lucide-react';
-import { TASK_PRIORITIES, TASK_SORT_OPTIONS } from '../utils/taskFilters';
+import { TASK_KINDS, TASK_PRIORITIES, TASK_SORT_OPTIONS } from '../utils/taskFilters';
 
-export default function TaskControls({ todayOnly = false, onTodayOnlyChange, todayOnlyLabel = 'Today only', status, onStatusChange, priorities, onPrioritiesChange, area, onAreaChange, areas, hasUnassignedArea, sortBy, onSortChange, pinned, onPinnedChange, onReset, visibleCount, totalCount }) {
+export default function TaskControls({ todayOnly = false, onTodayOnlyChange, todayOnlyLabel = 'Today only', status, onStatusChange, priorities, onPrioritiesChange, area, onAreaChange, areas, hasUnassignedArea, kind = '', onKindChange, sortBy, onSortChange, pinned, onPinnedChange, onReset, visibleCount, totalCount }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const panelId = `${id}-settings`;
   const statusId = `${id}-status`;
   const areaId = `${id}-area`;
+  const kindId = `${id}-kind`;
   const sortId = `${id}-sort`;
-  const activeCount = Number(todayOnly) + Number(status !== 'all') + Number(priorities.length > 0) + Number(Boolean(area));
+  const activeCount = Number(todayOnly) + Number(status !== 'all') + Number(priorities.length > 0) + Number(Boolean(area)) + Number(Boolean(kind));
 
   const togglePriority = (priority) => {
     onPrioritiesChange(priorities.includes(priority)
@@ -49,6 +50,16 @@ export default function TaskControls({ todayOnly = false, onTodayOnlyChange, tod
                 <option value="completed">Completed</option>
               </select>
             </div>
+
+            {onKindChange && (
+              <div className="task-settings-field">
+                <label htmlFor={kindId}>Type</label>
+                <select id={kindId} className="select-compact" value={kind} onChange={(event) => onKindChange(event.target.value)}>
+                  <option value="">All types</option>
+                  {TASK_KINDS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </div>
+            )}
 
             <div className="task-settings-field">
               <label htmlFor={areaId}>Area</label>

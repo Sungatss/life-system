@@ -60,7 +60,7 @@ class ProjectTests(unittest.TestCase):
                 connection.execute(text("INSERT INTO tasks (id, title) VALUES (1, 'Existing task')"))
             Base.metadata.create_all(legacy)
             migrations.add_task_project_if_missing(legacy)
-            migrations.add_task_project_if_missing(legacy)
+            migrations.add_task_kind_if_missing(legacy)
             self.assertIn("project_id", {column["name"] for column in inspect(legacy).get_columns("tasks")})
             with Session(legacy) as db:
                 old = db.get(models.Task, 1)

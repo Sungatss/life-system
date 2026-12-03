@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI):
             migrations.drop_assistant_proposals_if_present(connection)
             migrations.add_task_description_if_missing(connection)
             migrations.add_task_project_if_missing(connection)
+            migrations.add_task_kind_if_missing(connection)
             migrations.add_user_bio_if_missing(connection)
             migrations.add_finance_buffer_target_if_missing(connection)
             migrations.upgrade_finance_dashboard(connection)

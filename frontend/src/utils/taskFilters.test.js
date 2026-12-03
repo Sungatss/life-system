@@ -32,3 +32,15 @@ test('deadline and area sorting keeps missing values last in either direction', 
   assert.deepEqual(ids(filterAndSortTasks(tasks, settings({ sortBy: 'area-asc' }))), [2, 4, 1, 5, 3]);
   assert.deepEqual(ids(filterAndSortTasks(tasks, settings({ sortBy: 'area-desc' }))), [4, 1, 2, 5, 3]);
 });
+
+test('task type filter separates one-action tasks from long-term work', () => {
+  const mixed = [
+    { id: 1, completed: false, priority: 'none', kind: 'action', created_at: '2026-10-20T10:00:00Z' },
+    { id: 2, completed: false, priority: 'none', kind: 'long_term', created_at: '2026-10-21T10:00:00Z' },
+    { id: 3, completed: false, priority: 'none', created_at: '2026-10-22T10:00:00Z' },
+  ];
+  assert.deepEqual(ids(filterAndSortTasks(mixed, settings())), [3, 2, 1]);
+  assert.deepEqual(ids(filterAndSortTasks(mixed, settings({ kind: 'long_term' }))), [2]);
+  // Tasks saved before types existed count as one-action tasks.
+  assert.deepEqual(ids(filterAndSortTasks(mixed, settings({ kind: 'action' }))), [3, 1]);
+});

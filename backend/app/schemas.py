@@ -78,6 +78,7 @@ class GoalResponse(GoalCreate):
 
 # Input checks. Response models below stay lenient so older saved rows still load.
 Priority = Literal["none", "low", "medium", "high"]
+TaskKind = Literal["action", "long_term"]
 
 
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -118,6 +119,7 @@ class TaskBase(BaseModel):
     title: str
     description: str = ""
     priority: Optional[str] = "none"  # "none", "low", "medium", "high"
+    kind: str = "action"              # "action" or "long_term"
     due_date: Optional[str] = None    # YYYY-MM-DD or None
     category: Optional[str] = None    # Optional category tag
     project_id: Optional[int] = Field(default=None, ge=1)
@@ -127,6 +129,7 @@ class TaskCreate(BaseModel):
     title: str = Field(..., max_length=255)
     description: str = Field(default="", max_length=20000)
     priority: Optional[Priority] = "none"
+    kind: TaskKind = "action"
     due_date: Optional[str] = None
     category: Optional[str] = Field(default=None, max_length=100)
     project_id: Optional[int] = Field(default=None, ge=1)
@@ -144,6 +147,7 @@ class TaskUpdate(BaseModel):
     description: Optional[str] = Field(default=None, max_length=20000)
     completed: Optional[bool] = None
     priority: Optional[Priority] = None
+    kind: Optional[TaskKind] = None
     due_date: Optional[str] = None
     category: Optional[str] = Field(default=None, max_length=100)
     project_id: Optional[int] = Field(default=None, ge=1)

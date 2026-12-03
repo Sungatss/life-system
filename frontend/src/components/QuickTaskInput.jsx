@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, AlignLeft, ChevronDown } from 'lucide-react';
 import { TASK_AREAS } from '../utils/taskAreas';
+import TaskKindSwitch from './TaskKindSwitch';
 
 export default function QuickTaskInput({ onAddTask, defaultDueDate = null, projectId = null }) {
   const [title, setTitle] = useState('');
@@ -8,6 +9,7 @@ export default function QuickTaskInput({ onAddTask, defaultDueDate = null, proje
   const [stepsText, setStepsText] = useState('');
   const [showDetails, setShowDetails] = useState(true);
   const [priority, setPriority] = useState('none');
+  const [kind, setKind] = useState('action');
   const [category, setCategory] = useState('');
   const [dueDate, setDueDate] = useState(defaultDueDate || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -25,6 +27,7 @@ export default function QuickTaskInput({ onAddTask, defaultDueDate = null, proje
         description: description.trim(),
         subtasks: stepsText.split('\n').map((line) => line.trim()).filter(Boolean).map((stepTitle) => ({ title: stepTitle })),
         priority: priority !== 'none' ? priority : 'none',
+        kind,
         due_date: dueDate || null,
         category: category.trim() || null,
         project_id: projectId,
@@ -35,6 +38,7 @@ export default function QuickTaskInput({ onAddTask, defaultDueDate = null, proje
       setStepsText('');
       setCategory('');
       setPriority('none');
+      setKind('action');
       if (!defaultDueDate) {
         setDueDate('');
       }
@@ -59,6 +63,8 @@ export default function QuickTaskInput({ onAddTask, defaultDueDate = null, proje
       />
 
       <div className="quick-options">
+        <TaskKindSwitch value={kind} onChange={setKind} disabled={isSubmitting} />
+
         <select
           className="select-compact"
           value={priority}

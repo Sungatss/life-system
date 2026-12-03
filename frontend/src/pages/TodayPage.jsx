@@ -26,7 +26,7 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
   const { settings, change, reset } = useTaskViewSettings('today', 'all');
-  const { status, priorities, area, sortBy, pinned, todayOnly } = settings;
+  const { status, priorities, area, kind, sortBy, pinned, todayOnly } = settings;
 
   const loadTodayData = async () => {
     const requestId = ++requestIdRef.current;
@@ -257,7 +257,7 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
   const habits = hasCurrentData ? todayData.habits : [];
   const visibleTasks = filterAndSortTasks(tasks, settings);
   const taskAreas = getTaskAreas(tasks);
-  const hasTaskFilters = todayOnly || status !== 'all' || priorities.length > 0 || Boolean(area);
+  const hasTaskFilters = todayOnly || status !== 'all' || priorities.length > 0 || Boolean(area) || Boolean(kind);
 
   const completedTasksCount = tasks.filter((t) => t.completed).length;
   const completedHabitsCount = habits.filter((h) => h.completed_today).length;
@@ -318,6 +318,8 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
           onAreaChange={(value) => change({ area: value })}
           areas={taskAreas}
           hasUnassignedArea={tasks.some((task) => !task.category)}
+          kind={kind}
+          onKindChange={(value) => change({ kind: value })}
           sortBy={sortBy}
           onSortChange={(value) => change({ sortBy: value })}
           pinned={pinned}

@@ -1,12 +1,13 @@
-import { TASK_PRIORITIES, TASK_SORT_OPTIONS } from './taskFilters.js';
+import { TASK_KINDS, TASK_PRIORITIES, TASK_SORT_OPTIONS } from './taskFilters.js';
 
 const storageKey = (view) => `life-system-task-controls-${view}-v1`;
 const validStatuses = new Set(['all', 'active', 'completed']);
 const validPriorities = new Set(TASK_PRIORITIES.map(({ value }) => value));
 const validSorts = new Set(TASK_SORT_OPTIONS.map(({ value }) => value));
+const validKinds = new Set(TASK_KINDS.map(({ value }) => value));
 
 export const emptyTaskViewSettings = (status = 'all') => ({
-  status, priorities: [], area: '', sortBy: 'newest', pinned: false,
+  status, priorities: [], area: '', kind: '', sortBy: 'newest', pinned: false,
 });
 
 export function readTaskViewSettings(view, initialStatus, storage = globalThis.localStorage) {
@@ -22,6 +23,7 @@ export function readTaskViewSettings(view, initialStatus, storage = globalThis.l
         ? [...new Set(saved.priorities.filter((priority) => validPriorities.has(priority)))]
         : [],
       area: typeof saved.area === 'string' ? saved.area : '',
+      kind: validKinds.has(saved.kind) ? saved.kind : '',
       sortBy: validSorts.has(saved.sortBy) ? saved.sortBy : 'newest',
       pinned: true,
     };

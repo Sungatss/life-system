@@ -4,6 +4,8 @@ import { getLocalDateStr } from '../utils/date';
 import { trapDialogFocus } from '../utils/dialog';
 import { api } from '../api/client';
 import { taskAreaChoices } from '../utils/taskAreas';
+import { taskKind } from '../utils/taskFilters';
+import TaskKindSwitch from './TaskKindSwitch';
 
 export default function TaskEditModal({ task, isOpen, onClose, onSave, onDelete }) {
   if (!isOpen || !task) return null;
@@ -15,6 +17,7 @@ function TaskEditForm({ task, onClose, onSave, onDelete }) {
   const [title, setTitle] = useState(task.title || '');
   const [description, setDescription] = useState(task.description || '');
   const [priority, setPriority] = useState(task.priority || 'none');
+  const [kind, setKind] = useState(taskKind(task));
   const [dueDate, setDueDate] = useState(task.due_date || '');
   const [category, setCategory] = useState(task.category || '');
   const [projectId, setProjectId] = useState(task.project_id ? String(task.project_id) : '');
@@ -49,6 +52,7 @@ function TaskEditForm({ task, onClose, onSave, onDelete }) {
         title: title.trim(),
         description: description.trim(),
         priority,
+        kind,
         due_date: dueDate || null,
         category: category.trim() || null,
         project_id: projectId ? Number(projectId) : null,
@@ -127,6 +131,11 @@ function TaskEditForm({ task, onClose, onSave, onDelete }) {
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
             />
+          </div>
+
+          <div className="form-group">
+            <span className="form-label" id="edit-task-kind">Type</span>
+            <TaskKindSwitch value={kind} onChange={setKind} labelledBy="edit-task-kind" />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>

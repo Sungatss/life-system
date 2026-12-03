@@ -47,6 +47,14 @@ def add_task_description_if_missing(engine):
             connection.execute(text("ALTER TABLE tasks ADD COLUMN description TEXT NOT NULL DEFAULT ''"))
 
 
+def add_task_kind_if_missing(engine):
+    """Existing tasks become one-action tasks; long-term work is marked from now on."""
+    columns = {column["name"] for column in inspect(engine).get_columns("tasks")}
+    if "kind" not in columns:
+        with _transaction(engine) as connection:
+            connection.execute(text("ALTER TABLE tasks ADD COLUMN kind VARCHAR(16) NOT NULL DEFAULT 'action'"))
+
+
 def add_task_project_if_missing(engine):
     """Link existing tasks to projects without changing their current data."""
     columns = {column["name"] for column in inspect(engine).get_columns("tasks")}

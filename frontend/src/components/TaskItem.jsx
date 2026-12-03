@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Edit2, Calendar, CalendarClock, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Edit2, Calendar, CalendarClock, Mountain, Plus, Trash2, X } from 'lucide-react';
 import TaskEditModal from './TaskEditModal';
 import { formatDueLabel, formatLongDate, getLocalDateStr } from '../utils/date';
 import { api } from '../api/client';
@@ -130,6 +130,11 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, onSubtask
             </div>
           </div>
           <div className="task-meta">
+            {task.kind === 'long_term' && (
+              <span className="kind-tag" title="Long-term: ongoing work that takes many actions">
+                <Mountain size={11} aria-hidden="true" />Long-term
+              </span>
+            )}
             {task.priority && task.priority !== 'none' && <span className={`priority-tag priority-${task.priority}`}>{task.priority}</span>}
             {task.category && <span className="category-tag">{task.category}</span>}
             {task.project_name && <span className="category-tag">{task.project_name}</span>}
