@@ -4,6 +4,7 @@ import './index.css'
 import './refinement.css'
 import './zen-sakura.css'
 import './ascii-ink.css'
+import './premium-themes.css'
 import './fonts.css'
 import App from './App.jsx'
 

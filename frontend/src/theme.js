@@ -1,5 +1,13 @@
 export const themes = [
   {
+    id: 'premium-white', label: 'Premium White · calm neutral', background: '#f7f8fa', accent: '#2e4840',
+    swatch: 'linear-gradient(90deg, #f7f8fa 0 34%, #ffffff 34% 67%, #2e4840 67%)',
+  },
+  {
+    id: 'deep-black', label: 'Deep Black · grey-green', background: '#08090b', accent: '#9fcbb8',
+    swatch: 'linear-gradient(90deg, #08090b 0 34%, #171b20 34% 67%, #405a51 67%)',
+  },
+  {
     id: 'zen-sakura', label: 'Zen Sakura · ivory and vermilion', background: '#f7f4ed', accent: '#c34b3f',
     swatch: 'linear-gradient(90deg, #f7f4ed 0 25%, #efeae0 25% 50%, #c34b3f 50% 75%, #8c9b85 75%)',
   },
