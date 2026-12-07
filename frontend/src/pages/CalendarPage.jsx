@@ -199,7 +199,7 @@ export default function CalendarPage() {
 
   return <div className="calendar-page">
     <div className="calendar-page-head">
-      <div><p className="cockpit-weekday">PLAN YOUR TIME</p><h1 className="cockpit-title">Calendar</h1></div>
+      <div><h1 className="cockpit-title">Calendar</h1><p className="page-intro">Your events and task due dates, month by month.</p></div>
       <button type="button" className="btn-primary calendar-add" onClick={beginCreate}><Plus size={16} aria-hidden="true" /> Add item</button>
     </div>
 
@@ -228,7 +228,7 @@ export default function CalendarPage() {
     </section>
 
     <section className="cockpit-section calendar-agenda" aria-label={`Schedule for ${dateLabel(selected)}`}>
-      <div className="calendar-agenda-head"><div><p className="cockpit-weekday">SELECTED DAY</p><h2>{dateLabel(selected)}</h2></div><CalendarDays size={22} aria-hidden="true" /></div>
+      <div className="calendar-agenda-head"><div><p className="cockpit-weekday">Selected day</p><h2>{dateLabel(selected)}</h2></div><CalendarDays size={22} aria-hidden="true" /></div>
       {loading ? <p className="calendar-empty" role="status">Loading schedule…</p> : loadError ? null : events.length + selectedItems.tasks.length === 0 ? <p className="calendar-empty">Nothing planned yet. Add an event, deadline, or task due date.</p> : <ul className="calendar-agenda-list">
         {events.map((item) => <li className={`calendar-agenda-item calendar-${item.kind}`} key={item.id}>
           <div className="calendar-agenda-marker" aria-hidden="true" />

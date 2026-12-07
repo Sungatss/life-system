@@ -15,6 +15,18 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Lock In</title>
+    <script>
+      // Apply the saved theme before first paint so dark themes never flash the light default.
+      try {
+        var root = document.documentElement;
+        var theme = localStorage.getItem('life-system-theme');
+        if (theme) root.setAttribute('data-theme', theme);
+        root.setAttribute('data-font', localStorage.getItem('life-system-font') || 'theme');
+        if (theme === 'deep-black' || theme === 'dark-gray' || theme === 'ascii-ink' || theme === 'glass-green') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'deep-black' ? '#08090b' : '#121212');
+        }
+      } catch (error) { /* Storage can be unavailable in private modes; React applies the default. */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>
