@@ -47,8 +47,9 @@ class CloudStartupTests(unittest.TestCase):
             main.engine = engine
             asyncio.run(start_twice())
             with Session(engine) as db:
-                self.assertEqual(db.scalar(select(func.count()).select_from(models.Task)), 3)
-                self.assertEqual(db.scalar(select(func.count()).select_from(models.Habit)), 5)
+                # Startup never recreates habits or tasks the person deleted.
+                self.assertEqual(db.scalar(select(func.count()).select_from(models.Task)), 0)
+                self.assertEqual(db.scalar(select(func.count()).select_from(models.Habit)), 0)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.Project)), 1)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.GoalArea)), 1)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.Goal)), 1)
