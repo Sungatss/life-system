@@ -394,43 +394,6 @@ def get_habits_with_history(
     return result
 
 
-def seed_default_data_if_empty(db: Session):
-    # Check if any habits exist
-    habit_count = db.query(models.Habit).count()
-    if habit_count == 0:
-        default_habits = [
-            "Sleep before midnight",
-            "Walk or exercise",
-            "No phone first 30 minutes",
-            "Study or code",
-            "Daily reflection"
-        ]
-        now = models.utcnow()
-        for name in default_habits:
-            db.add(models.Habit(name=name, active=True, created_at=now))
-        db.commit()
-
-    task_count = db.query(models.Task).count()
-    if task_count == 0:
-        today_str = datetime.date.today().isoformat()
-        sample_tasks = [
-            ("Review current course assignments", "high", today_str, "University"),
-            ("Review algorithm notes for interviews", "medium", today_str, "Career"),
-            ("Walk outside for 30 minutes", "low", today_str, "Health")
-        ]
-        now = models.utcnow()
-        for title, priority, due, cat in sample_tasks:
-            db.add(models.Task(
-                title=title,
-                completed=False,
-                priority=priority,
-                due_date=due,
-                category=cat,
-                created_at=now
-            ))
-        db.commit()
-
-
 def get_contributions_history(
     db: Session,
     days: int = 120,

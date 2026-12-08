@@ -40,8 +40,6 @@ async def lifespan(app: FastAPI):
             migrations.upgrade_finance_dashboard(connection)
             migrations.seed_finance_data_once(connection)
             copied = migrations.copy_projects_to_goals_once(connection)
-            with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
-                crud.seed_default_data_if_empty(db)
         if copied is not None:
             logging.getLogger("uvicorn.error").info(
                 "Project to Goals copy: %s projects, %s new areas, %s new goals",
