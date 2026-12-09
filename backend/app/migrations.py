@@ -216,3 +216,33 @@ def copy_projects_to_goals_once(bind):
             db.add(models.DataMigration(name=PROJECTS_TO_GOALS_MIGRATION))
             db.commit()
             return len(projects), new_areas, new_goals
+
+
+EXAM_DISCIPLINES_SEED = "exam_disciplines_seed_2026_12"
+# (name, midterm 2 already done) for the 2026 first academic period.
+STARTER_EXAM_DISCIPLINES = [
+    ("Foreign Language (Professional)", False),
+    ("Psychology of Management", True),
+    ("History and Philosophy of Science", False),
+    ("Higher Education Pedagogy", False),
+    ("Software Development Technologies", False),
+    ("Artificial Intelligence and Decision Theory", False),
+    ("Web Programming", False),
+]
+
+
+def seed_exam_disciplines_once(bind):
+    """Add the semester's disciplines a single time.
+
+    The marker is stored even when disciplines already exist, so deleting one
+    later never brings it back on the next server start.
+    """
+    with _transaction(bind) as connection:
+        with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+            if db.get(models.DataMigration, EXAM_DISCIPLINES_SEED):
+                return
+            if not db.query(models.ExamDiscipline.id).first():
+                for position, (name, midterm_done) in enumerate(STARTER_EXAM_DISCIPLINES):
+                    db.add(models.ExamDiscipline(name=name, position=position, midterm_done=midterm_done))
+            db.add(models.DataMigration(name=EXAM_DISCIPLINES_SEED))
+            db.commit()

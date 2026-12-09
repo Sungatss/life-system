@@ -5,6 +5,7 @@ export const hideablePages = [
   { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
   { id: 'goals', label: 'Goals' },
+  { id: 'exams', label: 'Exams' },
   { id: 'finance', label: 'Finance' },
   { id: 'habits', label: 'Habits' },
   { id: 'calendar', label: 'Calendar' },

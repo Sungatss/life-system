@@ -1,4 +1,4 @@
-import { Calendar, CalendarDays, Flame, FolderKanban, Inbox, ListTodo, PanelLeftClose, PanelLeftOpen, Settings, Target, Wallet } from 'lucide-react';
+import { Calendar, CalendarDays, Flame, FolderKanban, GraduationCap, Inbox, ListTodo, PanelLeftClose, PanelLeftOpen, Settings, Target, Wallet } from 'lucide-react';
 
 // Pages used every day come first; longer-horizon planning sits in its own group.
 const groups = [
@@ -15,6 +15,7 @@ const groups = [
     id: 'planning', label: 'Planning', items: [
       { id: 'projects', label: 'Projects', icon: FolderKanban },
       { id: 'goals', label: 'Goals', icon: Target },
+      { id: 'exams', label: 'Exams', icon: GraduationCap },
       { id: 'finance', label: 'Finance', icon: Wallet },
     ],
   },

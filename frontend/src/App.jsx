@@ -17,6 +17,7 @@ const pageLoaders = {
   inbox: () => import('./pages/InboxPage'),
   projects: () => import('./pages/ProjectsPage'),
   goals: () => import('./pages/GoalsPage'),
+  exams: () => import('./pages/ExamsPage'),
   calendar: () => import('./pages/CalendarPage'),
   finance: () => import('./pages/FinancePage'),
   tasks: () => import('./pages/TasksPage'),
@@ -27,6 +28,7 @@ const pageLoaders = {
 const InboxPage = lazy(pageLoaders.inbox);
 const ProjectsPage = lazy(pageLoaders.projects);
 const GoalsPage = lazy(pageLoaders.goals);
+const ExamsPage = lazy(pageLoaders.exams);
 const CalendarPage = lazy(pageLoaders.calendar);
 const FinancePage = lazy(pageLoaders.finance);
 const TasksPage = lazy(pageLoaders.tasks);
@@ -34,7 +36,7 @@ const HabitsPage = lazy(pageLoaders.habits);
 const ProfilePage = lazy(pageLoaders.profile);
 const SettingsPage = lazy(pageLoaders.settings);
 
-const views = ['today', 'inbox', 'projects', 'goals', 'calendar', 'finance', 'tasks', 'habits', 'profile', 'settings'];
+const views = ['today', 'inbox', 'projects', 'goals', 'exams', 'calendar', 'finance', 'tasks', 'habits', 'profile', 'settings'];
 const resolveView = (hash) => hash === 'review' ? 'profile' : views.includes(hash) ? hash : 'today';
 const narrowScreen = '(max-width: 900px)';
 
@@ -233,6 +235,7 @@ export default function App() {
           {activeTab === 'inbox' && <InboxPage />}
           {activeTab === 'projects' && <ProjectsPage />}
           {activeTab === 'goals' && <GoalsPage />}
+          {activeTab === 'exams' && <ExamsPage />}
           {activeTab === 'calendar' && <CalendarPage />}
           {activeTab === 'finance' && <FinancePage />}
           {activeTab === 'tasks' && <TasksPage onNavigateToCalendar={() => navigateTo('calendar')} showCalendar={!hiddenPages.includes('calendar')} />}
