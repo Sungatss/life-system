@@ -1,0 +1,40 @@
+.exams-page { max-width: 820px; margin: 0 auto; }
+.exams-page .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.exams-banner, .exams-section { margin-bottom: 20px; }
+.exams-empty { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.exams-empty > svg { color: var(--text-muted); margin-bottom: 5px; }
+
+.exams-list { list-style: none; padding: 0; display: flex; flex-direction: column; }
+/* The divider sits between disciplines, not above the first one. */
+.exam-item { padding: 22px 2px; }
+.exam-item + .exam-item { border-top: 1px solid var(--border-subtle); }
+.exam-item:first-child { padding-top: 6px; }
+.exam-item:last-child { padding-bottom: 4px; }
+
+.exam-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.exam-name { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.exam-delete { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.exam-action { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 5px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+.exam-action:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.exam-action.exam-danger { color: var(--danger); background: var(--danger-subtle); }
+
+.exam-checks { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 12px 0 16px; }
+.exam-check { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+.exam-check.done { color: var(--text-primary); }
+.exam-check:hover .custom-checkbox { border-color: var(--text-primary); }
+.exam-check input:focus-visible + .custom-checkbox { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.exam-plan-label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.exam-plan { display: block; width: 100%; min-height: 112px; padding: 12px 14px; resize: vertical; line-height: 1.6; }
+.exam-plan-status { min-height: 18px; margin: 5px 0 0; color: var(--text-muted); font-size: 12px; text-align: right; }
+.exam-plan-status.error { color: var(--danger); }
+.exams-page .form-error { margin: 4px 0 0; }
+
+.exams-add-form { display: flex; gap: 10px; }
+.exams-add-form .task-input-field { flex: 1; min-width: 0; }
+.exams-add-form .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .exams-add-form { flex-direction: column; }
+  .exams-add-form .btn-primary { width: 100%; }
+}

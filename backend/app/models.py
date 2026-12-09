@@ -36,6 +36,19 @@ class InboxEntry(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ExamDiscipline(Base):
+    __tablename__ = "exam_disciplines"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    midterm_done = Column(Boolean, nullable=False, default=False)
+    exam_done = Column(Boolean, nullable=False, default=False)
+    study_plan = Column(Text, nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class Project(Base):
     __tablename__ = "projects"
 

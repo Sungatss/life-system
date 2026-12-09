@@ -32,6 +32,29 @@ class InboxEntryResponse(InboxEntryContent):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ExamDisciplineCreate(BaseModel):
+    name: str = Field(..., max_length=200)
+
+
+class ExamDisciplineUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=200)
+    midterm_done: Optional[bool] = None
+    exam_done: Optional[bool] = None
+    study_plan: Optional[str] = Field(default=None, max_length=50000)
+
+
+class ExamDisciplineResponse(BaseModel):
+    id: int
+    name: str
+    position: int
+    midterm_done: bool
+    exam_done: bool
+    study_plan: str
+    updated_at: datetime.datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ProjectCreate(BaseModel):
     name: str = Field(..., max_length=100)
     plan: str = Field(default="", max_length=50000)

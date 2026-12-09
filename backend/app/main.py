@@ -39,6 +39,7 @@ async def lifespan(app: FastAPI):
             migrations.add_finance_buffer_target_if_missing(connection)
             migrations.upgrade_finance_dashboard(connection)
             migrations.seed_finance_data_once(connection)
+            migrations.seed_exam_disciplines_once(connection)
             copied = migrations.copy_projects_to_goals_once(connection)
         if copied is not None:
             logging.getLogger("uvicorn.error").info(
@@ -238,6 +239,55 @@ def update_inbox_entry(entry_id: int, entry_in: schemas.InboxEntryContent, db: S
 def delete_inbox_entry(entry_id: int, db: Session = Depends(get_db)):
     if not crud.delete_inbox_entry(db, entry_id):
         raise HTTPException(status_code=404, detail="Inbox entry not found")
+    return None
+
+
+@app.get("/api/exams", response_model=List[schemas.ExamDisciplineResponse])
+def read_exam_disciplines(db: Session = Depends(get_db)):
+    return db.query(models.ExamDiscipline).order_by(models.ExamDiscipline.position, models.ExamDiscipline.id).all()
+
+
+@app.post("/api/exams", response_model=schemas.ExamDisciplineResponse, status_code=status.HTTP_201_CREATED)
+def create_exam_discipline(data: schemas.ExamDisciplineCreate, db: Session = Depends(get_db)):
+    name = data.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Discipline name cannot be empty")
+    last = db.query(models.ExamDiscipline.position).order_by(models.ExamDiscipline.position.desc()).first()
+    discipline = models.ExamDiscipline(name=name, position=(last[0] + 1) if last else 0)
+    db.add(discipline)
+    db.commit()
+    db.refresh(discipline)
+    return discipline
+
+
+@app.patch("/api/exams/{discipline_id}", response_model=schemas.ExamDisciplineResponse)
+def update_exam_discipline(discipline_id: int, data: schemas.ExamDisciplineUpdate, db: Session = Depends(get_db)):
+    discipline = db.get(models.ExamDiscipline, discipline_id)
+    if not discipline:
+        raise HTTPException(status_code=404, detail="Discipline not found")
+    if data.name is not None:
+        if not data.name.strip():
+            raise HTTPException(status_code=400, detail="Discipline name cannot be empty")
+        discipline.name = data.name.strip()
+    if data.midterm_done is not None:
+        discipline.midterm_done = data.midterm_done
+    if data.exam_done is not None:
+        discipline.exam_done = data.exam_done
+    if data.study_plan is not None:
+        discipline.study_plan = data.study_plan
+    discipline.updated_at = models.utcnow()
+    db.commit()
+    db.refresh(discipline)
+    return discipline
+
+
+@app.delete("/api/exams/{discipline_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_exam_discipline(discipline_id: int, db: Session = Depends(get_db)):
+    discipline = db.get(models.ExamDiscipline, discipline_id)
+    if not discipline:
+        raise HTTPException(status_code=404, detail="Discipline not found")
+    db.delete(discipline)
+    db.commit()
     return None
 
 
