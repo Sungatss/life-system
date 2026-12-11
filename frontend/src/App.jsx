@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import TodayPage from './pages/TodayPage';
 import ProgressCard from './components/ProgressCard';
 import RewardFeedback from './components/RewardFeedback';
+import { AchievementToast } from './components/Achievements';
 import LoginScreen from './components/LoginScreen';
 import CatPet from './components/CatPet';
 import AsciiBackground from './components/AsciiBackground';
@@ -14,9 +15,6 @@ import { getHiddenPages, saveHiddenPages } from './utils/navigationPreferences';
 
 // Today ships in the main bundle; other pages load on demand and are prefetched when idle.
 const pageLoaders = {
-  inbox: () => import('./pages/InboxPage'),
-  projects: () => import('./pages/ProjectsPage'),
-  goals: () => import('./pages/GoalsPage'),
   exams: () => import('./pages/ExamsPage'),
   calendar: () => import('./pages/CalendarPage'),
   finance: () => import('./pages/FinancePage'),
@@ -25,9 +23,6 @@ const pageLoaders = {
   profile: () => import('./pages/ProfilePage'),
   settings: () => import('./pages/SettingsPage'),
 };
-const InboxPage = lazy(pageLoaders.inbox);
-const ProjectsPage = lazy(pageLoaders.projects);
-const GoalsPage = lazy(pageLoaders.goals);
 const ExamsPage = lazy(pageLoaders.exams);
 const CalendarPage = lazy(pageLoaders.calendar);
 const FinancePage = lazy(pageLoaders.finance);
@@ -37,6 +32,8 @@ const ProfilePage = lazy(pageLoaders.profile);
 const SettingsPage = lazy(pageLoaders.settings);
 
 const views = ['today', 'inbox', 'projects', 'goals', 'exams', 'calendar', 'finance', 'tasks', 'habits', 'profile', 'settings'];
+// Inbox, Projects and Goals are tabs of the Tasks page with their own sidebar links.
+const taskRoutes = new Set(['tasks', 'inbox', 'projects', 'goals']);
 const resolveView = (hash) => hash === 'review' ? 'profile' : views.includes(hash) ? hash : 'today';
 const narrowScreen = '(max-width: 900px)';
 
@@ -171,6 +168,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // A tab change inside the Tasks page updates the address and sidebar without a new history entry.
+  const syncTaskRoute = (route) => {
+    setActiveTab(route);
+    window.history.replaceState(null, '', `#${route}`);
+  };
+
   const togglePageVisibility = (id) => {
     setHiddenPages((current) => current.includes(id)
       ? current.filter((page) => page !== id)
@@ -225,20 +228,17 @@ export default function App() {
       <div className="app-container" inert={isNarrow && mobileSidebarOpen}>
         <main className="app-main" id="main-content">
           <Suspense fallback={<div className="empty-state" role="status"><p>Loading…</p></div>}>
-          {['tasks', 'habits'].includes(activeTab) && <ProgressCard />}
+          {activeTab === 'habits' && <ProgressCard />}
           {activeTab === 'today' && (
             <TodayPage
               onNavigateToTasks={() => navigateTo('tasks')}
               onNavigateToHabits={() => navigateTo('habits')}
             />
           )}
-          {activeTab === 'inbox' && <InboxPage />}
-          {activeTab === 'projects' && <ProjectsPage />}
-          {activeTab === 'goals' && <GoalsPage />}
           {activeTab === 'exams' && <ExamsPage />}
           {activeTab === 'calendar' && <CalendarPage />}
           {activeTab === 'finance' && <FinancePage />}
-          {activeTab === 'tasks' && <TasksPage onNavigateToCalendar={() => navigateTo('calendar')} showCalendar={!hiddenPages.includes('calendar')} />}
+          {taskRoutes.has(activeTab) && <TasksPage route={activeTab} onRouteChange={syncTaskRoute} />}
           {activeTab === 'habits' && <HabitsPage />}
           {activeTab === 'profile' && <ProfilePage />}
           {activeTab === 'settings' && (
@@ -263,6 +263,7 @@ export default function App() {
 
       {showCat && <CatPet activeTab={activeTab} paused={mobileSidebarOpen} sidebarExpanded={sidebarExpanded} />}
       <RewardFeedback soundEnabled={soundEnabled} />
+      <AchievementToast soundEnabled={soundEnabled} />
     </div>
     </>
   );

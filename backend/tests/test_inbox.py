@@ -18,38 +18,6 @@ class InboxTests(unittest.TestCase):
         self.db.close()
         self.engine.dispose()
 
-    def test_capture_edit_and_delete_survive_a_new_session(self):
-        self.assertEqual(main.read_inbox(self.db), [])
-        first = main.create_inbox_entry(schemas.InboxEntryContent(content='  Call Alex\nAsk about plans  '), self.db)
-        second = main.create_inbox_entry(schemas.InboxEntryContent(content='A thought'), self.db)
-        self.assertEqual(first.content, 'Call Alex\nAsk about plans')
-        self.assertEqual([entry.id for entry in main.read_inbox(self.db)], [second.id, first.id])
-
-        updated = main.update_inbox_entry(first.id, schemas.InboxEntryContent(content='  Updated thought  '), self.db)
-        self.assertEqual(updated.content, 'Updated thought')
-        with Session(self.engine) as fresh_db:
-            entries = main.read_inbox(fresh_db)
-            self.assertEqual([entry.content for entry in entries], ['A thought', 'Updated thought'])
-            self.assertEqual(schemas.InboxEntryResponse.model_validate(entries[1]).content, 'Updated thought')
-
-        self.assertIsNone(main.delete_inbox_entry(second.id, self.db))
-        with Session(self.engine) as fresh_db:
-            self.assertEqual([entry.id for entry in main.read_inbox(fresh_db)], [first.id])
-
-    def test_blank_and_missing_entries_are_rejected(self):
-        with self.assertRaises(HTTPException) as error:
-            main.create_inbox_entry(schemas.InboxEntryContent(content=' \n '), self.db)
-        self.assertEqual(error.exception.status_code, 400)
-        with self.assertRaises(HTTPException) as error:
-            main.update_inbox_entry(9, schemas.InboxEntryContent(content=' '), self.db)
-        self.assertEqual(error.exception.status_code, 400)
-        with self.assertRaises(HTTPException) as error:
-            main.update_inbox_entry(9, schemas.InboxEntryContent(content='Present'), self.db)
-        self.assertEqual(error.exception.status_code, 404)
-        with self.assertRaises(HTTPException) as error:
-            main.delete_inbox_entry(9, self.db)
-        self.assertEqual(error.exception.status_code, 404)
-
     def test_retired_daily_notes_table_is_removed_without_affecting_inbox(self):
         engine = create_engine('sqlite:///:memory:')
         with engine.begin() as connection:

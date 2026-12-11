@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { Check, Flame, Trophy } from 'lucide-react';
 import { getLocalDateStr } from '../utils/date';
+import './ContributionGraph.css';
 
 // Day labels for the left axis
 const DAY_LABELS = [
@@ -8,9 +10,21 @@ const DAY_LABELS = [
   { index: 5, label: 'Fri' },
 ];
 
-export default function ContributionGraph({ contributions, title, defaultMode = 'all' }) {
+const RANGES = [{ days: 112, label: '16 weeks' }, { days: 364, label: 'Year' }];
+
+// streak / bestStreak / range / onRangeChange are optional extras used on the profile.
+export default function ContributionGraph({ contributions, title, defaultMode = 'all', streak, bestStreak, range, onRangeChange }) {
   const [mode, setMode] = useState(defaultMode); // 'all' or 'habits'
-  const [hoveredDay, setHoveredDay] = useState(null);
+  const [hoveredDay, setHoveredDay] = useState(null); // { item, x, y }
+  const containerRef = useRef(null);
+
+  const showDay = (item, element) => {
+    const box = containerRef.current?.getBoundingClientRect();
+    const cell = element.getBoundingClientRect();
+    if (!box) return;
+    const x = Math.min(Math.max(cell.left + cell.width / 2 - box.left, 120), box.width - 120);
+    setHoveredDay({ item, x, y: cell.top - box.top });
+  };
 
   if (!contributions || !contributions.days || contributions.days.length === 0) {
     return null;
@@ -103,7 +117,7 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
   }).length;
 
   return (
-    <div className="contribution-container">
+    <div className="contribution-container" ref={containerRef} onMouseLeave={() => setHoveredDay(null)}>
       <div className="contribution-header">
         <div>
           <h3 className="contribution-title">{title || 'Consistency heatmap'}</h3>
@@ -114,8 +128,23 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
           <span>&bull;</span>
           <span>{total_tasks_completed} tasks finished</span>
           </div>
+          {streak !== undefined && (
+            <div className="contribution-streaks">
+              <span className={streak ? 'is-active' : ''}><Flame size={14} aria-hidden="true" /> {streak} day streak</span>
+              {bestStreak !== undefined && <span><Trophy size={14} aria-hidden="true" /> Best {bestStreak} days</span>}
+            </div>
+          )}
         </div>
 
+        <div className="contribution-controls">
+        {onRangeChange && (
+          <div className="contribution-mode-selector" role="group" aria-label="Time range">
+            {RANGES.map((option) => (
+              <button key={option.days} type="button" className={`mode-btn ${range === option.days ? 'active' : ''}`}
+                onClick={() => onRangeChange(option.days)} aria-pressed={range === option.days}>{option.label}</button>
+            ))}
+          </div>
+        )}
         <div className="contribution-mode-selector">
           <button
             type="button"
@@ -133,6 +162,7 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
           >
             Habits
           </button>
+        </div>
         </div>
       </div>
 
@@ -172,21 +202,21 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
             {/* Weeks Columns */}
             <div className="heatmap-columns">
               {weeks.map((week, wIdx) => (
-                <div key={wIdx} className="heatmap-week-column">
+                <div key={wIdx} className="heatmap-week-column" style={{ '--col': wIdx }}>
                   {week.map((day) => {
                     const level = day.inRange ? getIntensityLevel(day.item) : 0;
                     return (
                       <div
                         key={day.dateStr}
                         className={`heatmap-cell level-${level} ${!day.inRange ? 'outside-range' : ''}`}
-                        onMouseEnter={() => day.inRange && setHoveredDay(day.item)}
-                        onMouseLeave={() => setHoveredDay(null)}
-                        onFocus={() => day.inRange && setHoveredDay(day.item)}
-                        onClick={() => day.inRange && setHoveredDay(day.item)}
+                        onMouseEnter={(event) => day.inRange && showDay(day.item, event.currentTarget)}
+                        onFocus={(event) => day.inRange && showDay(day.item, event.currentTarget)}
+                        onBlur={() => setHoveredDay(null)}
+                        onClick={(event) => day.inRange && showDay(day.item, event.currentTarget)}
                         onKeyDown={(event) => {
                           if (day.inRange && (event.key === 'Enter' || event.key === ' ')) {
                             event.preventDefault();
-                            setHoveredDay(day.item);
+                            showDay(day.item, event.currentTarget);
                           }
                         }}
                         role={day.inRange ? 'button' : undefined}
@@ -205,11 +235,7 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
       {/* Tooltip / Status Display */}
       <div className="heatmap-footer">
         <div className="heatmap-tooltip">
-          {hoveredDay ? (
-            <span>
-              <strong>{hoveredDay.date}</strong>: {hoveredDay.habits_completed} / {hoveredDay.total_habits} habits completed, {hoveredDay.tasks_completed} tasks finished
-            </span>
-          ) : null}
+          Hover or tap a day to see what you did
         </div>
 
         <div className="heatmap-legend">
@@ -222,6 +248,25 @@ export default function ContributionGraph({ contributions, title, defaultMode = 
           <span>More</span>
         </div>
       </div>
+      {hoveredDay && <DayCard {...hoveredDay} />}
+    </div>
+  );
+}
+
+function DayCard({ item, x, y }) {
+  const date = new Date(`${item.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const titles = item.task_titles || [];
+  const habits = item.habit_names || [];
+  const hiddenTasks = item.tasks_completed - titles.length;
+  const hiddenHabits = item.habits_completed - habits.length;
+  const empty = !item.tasks_completed && !item.habits_completed;
+  return (
+    <div className="heatmap-day-card" role="status" style={{ left: x, top: y }}>
+      <strong>{date}</strong>
+      <span className="heatmap-day-xp">{empty ? 'Rest day' : `+${(item.tasks_completed + item.habits_completed) * 10} XP`}</span>
+      {titles.map((title, index) => <span key={`t${index}`} className="heatmap-day-line"><Check size={12} aria-hidden="true" />{title}</span>)}
+      {hiddenTasks > 0 && <span className="heatmap-day-more">+{hiddenTasks} more tasks</span>}
+      {habits.length > 0 && <span className="heatmap-day-habits">Habits: {habits.join(', ')}{hiddenHabits > 0 ? ` +${hiddenHabits}` : ''}</span>}
     </div>
   );
 }

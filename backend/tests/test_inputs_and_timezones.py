@@ -15,9 +15,9 @@ ALMATY = ZoneInfo("Asia/Almaty")  # UTC+5
 
 
 class InputValidationTests(unittest.TestCase):
-    def test_task_dates_and_priorities_must_be_real_values(self):
+    def test_task_dates_areas_and_kinds_must_be_real_values(self):
         for bad in ({"due_date": "whenever"}, {"due_date": "2026-13-40"}, {"due_date": "2026-1-5"},
-                    {"priority": "urgent!!"}, {"title": "x" * 256}, {"category": "c" * 101}):
+                    {"area": "Inbox"}, {"when": "soon"}, {"kind": "long_term"}, {"title": "x" * 256}):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValidationError):
                     schemas.TaskCreate(**{"title": "Task", **bad})
@@ -40,9 +40,9 @@ class InputValidationTests(unittest.TestCase):
 
     def test_saved_legacy_values_still_load(self):
         # Response models stay lenient so older rows with unusual values never break reads.
-        task = schemas.TaskResponse(id=1, title="Old", priority="urgent", due_date="someday",
+        task = schemas.TaskResponse(id=1, kind="action", title="Old", area="Learning", due_date="someday",
                                     completed=False, created_at=dt.datetime.now(dt.timezone.utc))
-        self.assertEqual(task.priority, "urgent")
+        self.assertEqual((task.kind, task.area), ("action", "Learning"))
 
 
 class LocalDayTests(unittest.TestCase):

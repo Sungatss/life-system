@@ -20,18 +20,6 @@ class ProfileResponse(ProfileUpdate):
     model_config = ConfigDict(from_attributes=True)
 
 
-class InboxEntryContent(BaseModel):
-    content: str = Field(..., max_length=10000)
-
-
-class InboxEntryResponse(InboxEntryContent):
-    id: int
-    created_at: datetime.datetime
-    updated_at: datetime.datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class ExamDisciplineCreate(BaseModel):
     name: str = Field(..., max_length=200)
 
@@ -55,53 +43,11 @@ class ExamDisciplineResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ProjectCreate(BaseModel):
-    name: str = Field(..., max_length=100)
-    plan: str = Field(default="", max_length=50000)
-
-
-class ProjectUpdate(BaseModel):
-    name: str = Field(..., max_length=100)
-    plan: str = Field(..., max_length=50000)
-
-
-class ProjectResponse(ProjectCreate):
-    id: int
-    created_at: datetime.datetime
-    updated_at: datetime.datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class GoalAreaCreate(BaseModel):
-    name: str = Field(..., max_length=100)
-
-
-class GoalAreaResponse(GoalAreaCreate):
-    id: int
-    created_at: datetime.datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class GoalCreate(BaseModel):
-    area_id: int = Field(..., ge=1)
-    name: str = Field(..., max_length=100)
-    plan: str = Field(default="", max_length=50000)
-
-
-class GoalResponse(GoalCreate):
-    id: int
-    created_at: datetime.datetime
-    updated_at: datetime.datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-
 # Input checks. Response models below stay lenient so older saved rows still load.
-Priority = Literal["none", "low", "medium", "high"]
-TaskKind = Literal["action", "long_term"]
+ItemKind = Literal["inbox", "task", "project", "goal", "buy"]
+Area = Literal["work", "university", "tomorrow_school", "personal", "money"]
+When = Literal["today", "week", "later"]
+ItemStatus = Literal["active", "paused", "someday", "done"]
 
 
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -138,26 +84,20 @@ class SubtaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class TaskBase(BaseModel):
-    title: str
-    description: str = ""
-    priority: Optional[str] = "none"  # "none", "low", "medium", "high"
-    kind: str = "action"              # "action" or "long_term"
-    due_date: Optional[str] = None    # YYYY-MM-DD or None
-    category: Optional[str] = None    # Optional category tag
-    project_id: Optional[int] = Field(default=None, ge=1)
-
-
 class TaskCreate(BaseModel):
+    """Any item on the Tasks page. Fields that do not belong to the kind are cleared on save."""
     title: str = Field(..., max_length=255)
-    description: str = Field(default="", max_length=20000)
-    priority: Optional[Priority] = "none"
-    kind: TaskKind = "action"
+    kind: ItemKind = "inbox"
+    notes: str = Field(default="", max_length=20000)
+    area: Optional[Area] = None
+    when: Optional[When] = None
     due_date: Optional[str] = None
-    category: Optional[str] = Field(default=None, max_length=100)
     project_id: Optional[int] = Field(default=None, ge=1)
+    goal_id: Optional[int] = Field(default=None, ge=1)
+    status: Optional[ItemStatus] = None
+    price: Optional[int] = Field(default=None, ge=0, le=10**12)
     completed: Optional[bool] = False
-    subtasks: List[SubtaskCreate] = Field(default_factory=list, max_length=100)
+    checklist: List[SubtaskCreate] = Field(default_factory=list, max_length=100)
 
     @field_validator("due_date")
     @classmethod
@@ -167,13 +107,17 @@ class TaskCreate(BaseModel):
 
 class TaskUpdate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=255)
-    description: Optional[str] = Field(default=None, max_length=20000)
-    completed: Optional[bool] = None
-    priority: Optional[Priority] = None
-    kind: Optional[TaskKind] = None
+    kind: Optional[ItemKind] = None
+    notes: Optional[str] = Field(default=None, max_length=20000)
+    area: Optional[Area] = None
+    when: Optional[When] = None
     due_date: Optional[str] = None
-    category: Optional[str] = Field(default=None, max_length=100)
     project_id: Optional[int] = Field(default=None, ge=1)
+    goal_id: Optional[int] = Field(default=None, ge=1)
+    status: Optional[ItemStatus] = None
+    price: Optional[int] = Field(default=None, ge=0, le=10**12)
+    completed: Optional[bool] = None
+    bought: Optional[bool] = None
 
     @field_validator("due_date")
     @classmethod
@@ -184,19 +128,44 @@ class TaskUpdate(BaseModel):
     @classmethod
     def nonempty_title(cls, value: Optional[str]) -> Optional[str]:
         if value is not None and not value.strip():
-            raise ValueError("Task title cannot be empty")
+            raise ValueError("Title cannot be empty")
         return value
 
 
-class TaskResponse(TaskBase):
+class TaskResponse(BaseModel):
     id: int
+    kind: str
+    title: str
+    notes: str = ""
+    area: Optional[str] = None
+    when: Optional[str] = None
+    due_date: Optional[str] = None
+    project_id: Optional[int] = None
+    project_name: Optional[str] = None
+    goal_id: Optional[int] = None
+    status: Optional[str] = None
+    price: Optional[int] = None
+    bought: bool = False
     completed: bool
     created_at: datetime.datetime
     completed_at: Optional[datetime.datetime] = None
-    project_name: Optional[str] = None
-    subtasks: List[SubtaskResponse] = Field(default_factory=list)
+    checklist: List[SubtaskResponse] = Field(default_factory=list)
 
-    model_config = ConfigDict(from_attributes=True)
+    @classmethod
+    def of(cls, task) -> "TaskResponse":
+        return cls(
+            id=task.id, kind=task.kind, title=task.title, notes=task.description or "",
+            area=task.area, when=task.when_bucket, due_date=task.due_date,
+            project_id=task.parent_id, project_name=task.project_name, goal_id=task.goal_id,
+            status=task.status, price=task.price, bought=bool(task.bought), completed=task.completed,
+            created_at=task.created_at, completed_at=task.completed_at,
+            checklist=[SubtaskResponse.model_validate(step) for step in task.subtasks],
+        )
+
+
+class TasksMigrationNotice(BaseModel):
+    migrated: bool
+    inbox_count: int
 
 
 class CalendarEventInput(BaseModel):
@@ -241,7 +210,7 @@ class CalendarTaskResponse(BaseModel):
     title: str
     due_date: str
     completed: bool
-    priority: str
+    area: Optional[str] = None
     project_name: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -306,6 +275,7 @@ class ProgressResponse(BaseModel):
     today_xp: int
     daily_goal: int
     streak: int
+    best_streak: int = 0
     level: int
     xp_to_next_level: int
 
@@ -318,11 +288,31 @@ class TodayOverview(BaseModel):
 
 
 # GitHub-style Contribution Tracker Schemas
+class Achievement(BaseModel):
+    id: str
+    title: str
+    description: str
+    icon: str
+    tier: Literal["bronze", "silver", "gold"]
+    progress: int
+    target: int
+    unlocked: bool
+
+
+class AchievementsResponse(BaseModel):
+    achievements: List[Achievement]
+    unlocked: int
+    total: int
+
+
 class ContributionDay(BaseModel):
     date: str
     habits_completed: int = 0
     total_habits: int = 0
     tasks_completed: int = 0
+    xp: int = 0
+    task_titles: List[str] = []
+    habit_names: List[str] = []
 
 
 class ContributionsResponse(BaseModel):

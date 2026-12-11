@@ -13,7 +13,7 @@ from starlette.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
-from . import models, schemas, crud, migrations, progress, auth, finance, reminders
+from . import models, schemas, crud, items, migrations, progress, achievements, auth, finance, reminders
 from .database import engine, get_db, Base
 
 
@@ -35,12 +35,16 @@ async def lifespan(app: FastAPI):
             migrations.add_task_description_if_missing(connection)
             migrations.add_task_project_if_missing(connection)
             migrations.add_task_kind_if_missing(connection)
+            migrations.add_item_columns_if_missing(connection)
             migrations.add_user_bio_if_missing(connection)
             migrations.add_finance_buffer_target_if_missing(connection)
             migrations.upgrade_finance_dashboard(connection)
             migrations.seed_finance_data_once(connection)
             migrations.seed_exam_disciplines_once(connection)
             copied = migrations.copy_projects_to_goals_once(connection)
+            redesigned = migrations.redesign_tasks_once(connection)
+            if redesigned is not None:
+                logging.getLogger("uvicorn.error").info("Tasks redesign migration: %s", redesigned)
         if copied is not None:
             logging.getLogger("uvicorn.error").info(
                 "Project to Goals copy: %s projects, %s new areas, %s new goals",
@@ -184,6 +188,11 @@ def parse_timezone(timezone: str) -> ZoneInfo:
         raise HTTPException(status_code=400, detail="Unknown timezone") from None
 
 
+@app.get("/api/achievements", response_model=schemas.AchievementsResponse)
+def get_achievements(timezone: str = Query("UTC", max_length=64), db: Session = Depends(get_db)):
+    return achievements.get_achievements(db, parse_timezone(timezone))
+
+
 @app.get("/api/progress", response_model=schemas.ProgressResponse)
 def get_progress(timezone: str = Query("UTC", max_length=64), db: Session = Depends(get_db)):
     return progress.get_progress(db, parse_timezone(timezone))
@@ -211,35 +220,6 @@ def update_profile(profile_in: schemas.ProfileUpdate, db: Session = Depends(get_
     db.commit()
     db.refresh(profile)
     return profile
-
-
-@app.get("/api/inbox", response_model=List[schemas.InboxEntryResponse])
-def read_inbox(db: Session = Depends(get_db)):
-    return crud.get_inbox_entries(db)
-
-
-@app.post("/api/inbox", response_model=schemas.InboxEntryResponse, status_code=status.HTTP_201_CREATED)
-def create_inbox_entry(entry_in: schemas.InboxEntryContent, db: Session = Depends(get_db)):
-    if not entry_in.content.strip():
-        raise HTTPException(status_code=400, detail="Inbox entry cannot be empty")
-    return crud.create_inbox_entry(db, entry_in.content)
-
-
-@app.put("/api/inbox/{entry_id}", response_model=schemas.InboxEntryResponse)
-def update_inbox_entry(entry_id: int, entry_in: schemas.InboxEntryContent, db: Session = Depends(get_db)):
-    if not entry_in.content.strip():
-        raise HTTPException(status_code=400, detail="Inbox entry cannot be empty")
-    entry = crud.update_inbox_entry(db, entry_id, entry_in.content)
-    if not entry:
-        raise HTTPException(status_code=404, detail="Inbox entry not found")
-    return entry
-
-
-@app.delete("/api/inbox/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_inbox_entry(entry_id: int, db: Session = Depends(get_db)):
-    if not crud.delete_inbox_entry(db, entry_id):
-        raise HTTPException(status_code=404, detail="Inbox entry not found")
-    return None
 
 
 @app.get("/api/exams", response_model=List[schemas.ExamDisciplineResponse])
@@ -291,132 +271,6 @@ def delete_exam_discipline(discipline_id: int, db: Session = Depends(get_db)):
     return None
 
 
-@app.get("/api/projects", response_model=List[schemas.ProjectResponse])
-def read_projects(db: Session = Depends(get_db)):
-    return crud.get_projects(db)
-
-
-@app.post("/api/projects", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
-def create_project(project_in: schemas.ProjectCreate, db: Session = Depends(get_db)):
-    if not project_in.name.strip():
-        raise HTTPException(status_code=400, detail="Project name cannot be empty")
-    if crud.project_name_taken(db, project_in.name):
-        raise HTTPException(status_code=409, detail="A project with this name already exists")
-    return crud.create_project(db, project_in)
-
-
-@app.put("/api/projects/{project_id}", response_model=schemas.ProjectResponse)
-def update_project(project_id: int, project_in: schemas.ProjectUpdate, db: Session = Depends(get_db)):
-    project = crud.get_project(db, project_id)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    if not project_in.name.strip():
-        raise HTTPException(status_code=400, detail="Project name cannot be empty")
-    if crud.project_name_taken(db, project_in.name, except_id=project_id):
-        raise HTTPException(status_code=409, detail="A project with this name already exists")
-    return crud.update_project(db, project, project_in)
-
-
-@app.delete("/api/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_project(project_id: int, db: Session = Depends(get_db)):
-    project = crud.get_project(db, project_id)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    crud.delete_project(db, project)
-    return None
-
-
-@app.get("/api/goal-areas", response_model=List[schemas.GoalAreaResponse])
-def read_goal_areas(db: Session = Depends(get_db)):
-    return crud.get_goal_areas(db)
-
-
-@app.post("/api/goal-areas", response_model=schemas.GoalAreaResponse, status_code=status.HTTP_201_CREATED)
-def create_goal_area(data: schemas.GoalAreaCreate, db: Session = Depends(get_db)):
-    name = data.name.strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="Area name cannot be empty")
-    if crud.goal_area_name_taken(db, name):
-        raise HTTPException(status_code=409, detail="An area with this name already exists")
-    area = models.GoalArea(name=name)
-    db.add(area)
-    db.commit()
-    db.refresh(area)
-    return area
-
-
-@app.put("/api/goal-areas/{area_id}", response_model=schemas.GoalAreaResponse)
-def update_goal_area(area_id: int, data: schemas.GoalAreaCreate, db: Session = Depends(get_db)):
-    area = db.get(models.GoalArea, area_id)
-    if not area:
-        raise HTTPException(status_code=404, detail="Area not found")
-    name = data.name.strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="Area name cannot be empty")
-    if crud.goal_area_name_taken(db, name, except_id=area_id):
-        raise HTTPException(status_code=409, detail="An area with this name already exists")
-    area.name = name
-    db.commit()
-    db.refresh(area)
-    return area
-
-
-@app.delete("/api/goal-areas/{area_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_goal_area(area_id: int, db: Session = Depends(get_db)):
-    area = db.get(models.GoalArea, area_id)
-    if not area:
-        raise HTTPException(status_code=404, detail="Area not found")
-    db.delete(area)
-    db.commit()
-    return None
-
-
-@app.get("/api/goals", response_model=List[schemas.GoalResponse])
-def read_goals(db: Session = Depends(get_db)):
-    return crud.get_goals(db)
-
-
-@app.post("/api/goals", response_model=schemas.GoalResponse, status_code=status.HTTP_201_CREATED)
-def create_goal(data: schemas.GoalCreate, db: Session = Depends(get_db)):
-    if not db.get(models.GoalArea, data.area_id):
-        raise HTTPException(status_code=404, detail="Area not found")
-    if not data.name.strip():
-        raise HTTPException(status_code=400, detail="Goal name cannot be empty")
-    goal = models.Goal(area_id=data.area_id, name=data.name.strip(), plan=data.plan.strip())
-    db.add(goal)
-    db.commit()
-    db.refresh(goal)
-    return goal
-
-
-@app.put("/api/goals/{goal_id}", response_model=schemas.GoalResponse)
-def update_goal(goal_id: int, data: schemas.GoalCreate, db: Session = Depends(get_db)):
-    goal = db.get(models.Goal, goal_id)
-    if not goal:
-        raise HTTPException(status_code=404, detail="Goal not found")
-    if not db.get(models.GoalArea, data.area_id):
-        raise HTTPException(status_code=404, detail="Area not found")
-    if not data.name.strip():
-        raise HTTPException(status_code=400, detail="Goal name cannot be empty")
-    goal.area_id = data.area_id
-    goal.name = data.name.strip()
-    goal.plan = data.plan.strip()
-    goal.updated_at = models.utcnow()
-    db.commit()
-    db.refresh(goal)
-    return goal
-
-
-@app.delete("/api/goals/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_goal(goal_id: int, db: Session = Depends(get_db)):
-    goal = db.get(models.Goal, goal_id)
-    if not goal:
-        raise HTTPException(status_code=404, detail="Goal not found")
-    db.delete(goal)
-    db.commit()
-    return None
-
-
 # Today Overview
 @app.get("/api/today", response_model=schemas.TodayOverview)
 def get_today_overview(
@@ -427,7 +281,7 @@ def get_today_overview(
     zone = parse_timezone(timezone)
     target_date = (date or datetime.datetime.now(zone).date()).isoformat()
 
-    today_tasks = crud.get_today_tasks(db, target_date, zone)
+    today_tasks = items.today_items(db, target_date, zone)
     today_events = db.query(models.CalendarEvent).filter(
         models.CalendarEvent.date == target_date
     ).order_by(models.CalendarEvent.start_time, models.CalendarEvent.id).all()
@@ -435,57 +289,63 @@ def get_today_overview(
 
     return schemas.TodayOverview(
         date=target_date,
-        tasks=[schemas.TaskResponse.model_validate(t) for t in today_tasks],
+        tasks=[schemas.TaskResponse.of(t) for t in today_tasks],
         events=[schemas.CalendarEventResponse.model_validate(event) for event in today_events],
         habits=habits
     )
 
 
-# Tasks
+# Items on the Tasks page: inbox, task, project, goal and buy (see items.py).
+def item_or_404(db: Session, task_id: int) -> models.Task:
+    task = crud.get_task(db, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return task
+
+
 @app.get("/api/tasks", response_model=List[schemas.TaskResponse])
 def read_tasks(
-    filter: Optional[str] = Query(None, description="all, active, completed, today, overdue, high"),
-    category: Optional[str] = None,
+    kind: Optional[schemas.ItemKind] = None,
     project_id: Optional[int] = Query(None, ge=1),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    tasks = crud.get_tasks(db, filter_type=filter, category=category, project_id=project_id)
-    return [schemas.TaskResponse.model_validate(t) for t in tasks]
+    return [schemas.TaskResponse.of(t) for t in items.list_items(db, kind=kind, project_id=project_id)]
+
+
+@app.get("/api/tasks/migration-notice", response_model=schemas.TasksMigrationNotice)
+def tasks_migration_notice(db: Session = Depends(get_db)):
+    migrated = db.get(models.DataMigration, migrations.TASKS_REDESIGN_MIGRATION) is not None
+    inbox = db.query(models.Task).filter(models.Task.kind == "inbox").count()
+    return schemas.TasksMigrationNotice(migrated=migrated, inbox_count=inbox)
 
 
 @app.post("/api/tasks", response_model=schemas.TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_new_task(task_in: schemas.TaskCreate, db: Session = Depends(get_db)):
-    if not task_in.title.strip():
-        raise HTTPException(status_code=400, detail="Task title cannot be empty")
-    if task_in.project_id is not None and not crud.get_project(db, task_in.project_id):
-        raise HTTPException(status_code=400, detail="Project not found")
-    task = crud.create_task(db, task_in)
-    return schemas.TaskResponse.model_validate(task)
+    try:
+        return schemas.TaskResponse.of(items.create_item(db, task_in))
+    except items.ItemError as error:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.get("/api/tasks/{task_id}", response_model=schemas.TaskResponse)
 def read_task(task_id: int, db: Session = Depends(get_db)):
-    task = crud.get_task(db, task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-    return schemas.TaskResponse.model_validate(task)
+    return schemas.TaskResponse.of(item_or_404(db, task_id))
 
 
 @app.put("/api/tasks/{task_id}", response_model=schemas.TaskResponse)
 def update_task_item(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends(get_db)):
-    if task_in.project_id is not None and not crud.get_project(db, task_in.project_id):
-        raise HTTPException(status_code=400, detail="Project not found")
-    task = crud.update_task(db, task_id, task_in)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-    return schemas.TaskResponse.model_validate(task)
+    task = item_or_404(db, task_id)
+    try:
+        return schemas.TaskResponse.of(items.update_item(db, task, task_in))
+    except items.ItemError as error:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.delete("/api/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_task(task_id: int, db: Session = Depends(get_db)):
-    deleted = crud.delete_task(db, task_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Task not found")
+    items.delete_item(db, item_or_404(db, task_id))
     return None
 
 
@@ -503,8 +363,8 @@ def read_calendar(
     events = db.query(models.CalendarEvent).filter(
         models.CalendarEvent.date.between(first, last)
     ).order_by(models.CalendarEvent.date, models.CalendarEvent.start_time, models.CalendarEvent.id).all()
-    tasks = db.query(models.Task).options(joinedload(models.Task.project)).filter(
-        models.Task.due_date.between(first, last)
+    tasks = db.query(models.Task).options(joinedload(models.Task.parent)).filter(
+        models.Task.kind == "task", models.Task.due_date.between(first, last)
     ).order_by(models.Task.due_date, models.Task.id).all()
     return {"events": events, "tasks": tasks}
 
@@ -547,7 +407,7 @@ def create_new_subtask(task_id: int, subtask_in: schemas.SubtaskCreate, db: Sess
     task = crud.create_subtask(db, task_id, subtask_in.title)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
-    return schemas.TaskResponse.model_validate(task)
+    return schemas.TaskResponse.of(task)
 
 
 @app.put("/api/tasks/{task_id}/subtasks/{subtask_id}", response_model=schemas.TaskResponse)
@@ -557,7 +417,7 @@ def update_subtask_item(task_id: int, subtask_id: int, subtask_in: schemas.Subta
     task = crud.update_subtask(db, task_id, subtask_id, subtask_in)
     if not task:
         raise HTTPException(status_code=404, detail="Step not found")
-    return schemas.TaskResponse.model_validate(task)
+    return schemas.TaskResponse.of(task)
 
 
 @app.delete("/api/tasks/{task_id}/subtasks/{subtask_id}", response_model=schemas.TaskResponse)
@@ -565,7 +425,7 @@ def remove_subtask(task_id: int, subtask_id: int, db: Session = Depends(get_db))
     task = crud.delete_subtask(db, task_id, subtask_id)
     if not task:
         raise HTTPException(status_code=404, detail="Step not found")
-    return schemas.TaskResponse.model_validate(task)
+    return schemas.TaskResponse.of(task)
 
 
 # Habits

@@ -43,7 +43,7 @@ async function request(endpoint, options = {}) {
   }
 
   const data = response.status === 204 ? null : await response.json();
-  if (options.method && options.method !== 'GET' && /^\/api\/(tasks|habits)(\/|$)/.test(endpoint)) {
+  if (options.method && options.method !== 'GET' && /^\/api\/(tasks|habits|exams|reviews)(\/|$)/.test(endpoint)) {
     window.dispatchEvent(new Event(PROGRESS_CHANGED));
   }
   return data;
@@ -72,33 +72,8 @@ export const api = {
   getReminderConfig: () => request('/api/reminders/config'),
   saveReminderSubscription: (data) => request('/api/reminders/subscriptions', { method: 'POST', body: JSON.stringify(data) }),
   removeReminderSubscription: (endpoint) => request('/api/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  getAchievements: () => request(`/api/achievements?timezone=${encodeURIComponent(localTimeZone())}`),
   getProgress: () => request(`/api/progress?timezone=${encodeURIComponent(localTimeZone())}`),
-  getInbox: () => request('/api/inbox'),
-  createInboxEntry: (content) => request('/api/inbox', {
-    method: 'POST',
-    body: JSON.stringify({ content }),
-  }),
-  updateInboxEntry: (id, content) => request(`/api/inbox/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({ content }),
-  }),
-  deleteInboxEntry: (id) => request(`/api/inbox/${id}`, { method: 'DELETE' }),
-  getExams: () => request('/api/exams'),
-  createExam: (name) => request('/api/exams', { method: 'POST', body: JSON.stringify({ name }) }),
-  updateExam: (id, data) => request(`/api/exams/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  deleteExam: (id) => request(`/api/exams/${id}`, { method: 'DELETE' }),
-  getProjects: () => request('/api/projects'),
-  createProject: (data) => request('/api/projects', { method: 'POST', body: JSON.stringify(data) }),
-  updateProject: (id, data) => request(`/api/projects/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteProject: (id) => request(`/api/projects/${id}`, { method: 'DELETE' }),
-  getGoalAreas: () => request('/api/goal-areas'),
-  createGoalArea: (data) => request('/api/goal-areas', { method: 'POST', body: JSON.stringify(data) }),
-  updateGoalArea: (id, data) => request(`/api/goal-areas/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteGoalArea: (id) => request(`/api/goal-areas/${id}`, { method: 'DELETE' }),
-  getGoals: () => request('/api/goals'),
-  createGoal: (data) => request('/api/goals', { method: 'POST', body: JSON.stringify(data) }),
-  updateGoal: (id, data) => request(`/api/goals/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteGoal: (id) => request(`/api/goals/${id}`, { method: 'DELETE' }),
   getCalendar: (start, end) => request(`/api/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`),
   createCalendarEvent: (data) => request('/api/calendar/events', { method: 'POST', body: JSON.stringify(data) }),
   updateCalendarEvent: (id, data) => request(`/api/calendar/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -134,15 +109,15 @@ export const api = {
     return request(`/api/today?${params.toString()}`);
   },
 
-  // Tasks
-  getTasks: (filter, category, projectId) => {
+  // Items on the Tasks page (inbox, task, project, goal, buy)
+  getTasks: (kind, projectId) => {
     const params = new URLSearchParams();
-    if (filter) params.append('filter', filter);
-    if (category) params.append('category', category);
+    if (kind) params.append('kind', kind);
     if (projectId) params.append('project_id', projectId);
     const query = params.toString() ? `?${params.toString()}` : '';
     return request(`/api/tasks${query}`);
   },
+  getTasksMigrationNotice: () => request('/api/tasks/migration-notice'),
   createTask: (data) =>
     request('/api/tasks', {
       method: 'POST',

@@ -47,8 +47,11 @@ class CloudStartupTests(unittest.TestCase):
             main.engine = engine
             asyncio.run(start_twice())
             with Session(engine) as db:
-                # Startup never recreates habits or tasks the person deleted.
-                self.assertEqual(db.scalar(select(func.count()).select_from(models.Task)), 0)
+                # Startup never recreates habits or tasks the person deleted. The old project and
+                # the goal copied from it each become one item, once, and the project links to the goal.
+                items = {item.kind: item for item in db.scalars(select(models.Task))}
+                self.assertEqual(sorted(items), ["goal", "project"])
+                self.assertEqual(items["project"].goal_id, items["goal"].id)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.Habit)), 0)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.Project)), 1)
                 self.assertEqual(db.scalar(select(func.count()).select_from(models.GoalArea)), 1)

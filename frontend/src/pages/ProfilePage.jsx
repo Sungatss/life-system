@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Flame, Pencil, Save, X, Zap } from 'lucide-react';
-import { api } from '../api/client';
+import { api, PROGRESS_CHANGED } from '../api/client';
 import ContributionGraph from '../components/ContributionGraph';
+import { AchievementWall } from '../components/Achievements';
 import WeeklyReviewPage from './WeeklyReviewPage';
 import './ProfilePage.css';
 
@@ -9,6 +10,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [progress, setProgress] = useState(null);
   const [contributions, setContributions] = useState(null);
+  const [range, setRange] = useState(112);
+  const [badges, setBadges] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -19,17 +22,33 @@ export default function ProfilePage() {
   useEffect(() => {
     let active = true;
     Promise.all([api.getProfile(), api.getProgress()])
-      .then(async ([person, activity]) => {
-        const history = await api.getContributions(112, activity.date);
+      .then(([person, activity]) => {
         if (!active) return;
         setProfile(person);
         setName(person.name);
         setBio(person.bio);
         setProgress(activity);
-        setContributions(history);
       })
       .catch(() => { if (active) setLoadError('Could not load your profile.'); });
     return () => { active = false; };
+  }, []);
+
+  const today = progress?.date;
+  useEffect(() => {
+    if (!today) return undefined;
+    let active = true;
+    api.getContributions(range, today)
+      .then((history) => { if (active) setContributions(history); })
+      .catch(() => { if (active) setLoadError('Could not load your activity history.'); });
+    return () => { active = false; };
+  }, [range, today]);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => api.getAchievements().then((data) => { if (active) setBadges(data); }).catch(() => {});
+    load();
+    window.addEventListener(PROGRESS_CHANGED, load);
+    return () => { active = false; window.removeEventListener(PROGRESS_CHANGED, load); };
   }, []);
 
   const saveProfile = async (event) => {
@@ -113,7 +132,18 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {contributions && <ContributionGraph contributions={contributions} title="Contributions" />}
+      <AchievementWall data={badges} />
+
+      {contributions && (
+        <ContributionGraph
+          contributions={contributions}
+          title="Contributions"
+          streak={progress?.streak}
+          bestStreak={progress?.best_streak}
+          range={range}
+          onRangeChange={setRange}
+        />
+      )}
 
       <WeeklyReviewPage />
     </div>
