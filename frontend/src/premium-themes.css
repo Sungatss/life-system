@@ -2,7 +2,7 @@
  * Premium White and Deep Black.
  * Calm neutral surfaces, Onest type, grey-green primary actions, and a roomier shell:
  * a wider content column, a grouped 280px sidebar with 46px rows, and a top bar on phones.
- * Every rule is scoped to these two themes (and Yozakura, which reuses the shell), so the other themes keep their current look.
+ * Every rule is scoped to these two themes (and Yozakura and Night Voyage, which reuse the shell), so the other themes keep their current look.
  */
 
 [data-theme='premium-white'] {
@@ -117,7 +117,7 @@
   --scrim: rgba(0, 0, 0, 0.62);
 }
 
-:root:is([data-theme='premium-white'], [data-theme='deep-black'], [data-theme='yozakura']) {
+:root:is([data-theme='premium-white'], [data-theme='deep-black'], [data-theme='yozakura'], [data-theme='night-voyage']) {
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sidebar-width: 280px;
   --sidebar-collapsed-width: 76px;

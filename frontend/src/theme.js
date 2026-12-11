@@ -15,6 +15,10 @@ export const themes = [
     id: 'yozakura', label: 'Yozakura · night sakura, animated', background: '#0a0c22', accent: '#f49ac1',
     swatch: 'linear-gradient(90deg, #0a0c22 0 25%, #2a2259 25% 50%, #f49ac1 50% 75%, #c23a52 75%)',
   },
+  {
+    id: 'night-voyage', label: 'Night Voyage · pirate seas, animated', background: '#05080f', accent: '#f2b33d',
+    swatch: 'linear-gradient(90deg, #05080f 0 25%, #0e2742 25% 50%, #f2b33d 50% 75%, #b3302a 75%)',
+  },
   { id: 'light', label: 'White with black text', background: '#ffffff', accent: '#000000' },
   { id: 'dark-gray', label: 'Dark gray with white', background: '#121212', accent: '#ffffff' },
   {
