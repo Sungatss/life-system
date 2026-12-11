@@ -109,6 +109,10 @@ export const api = {
     return request(`/api/today?${params.toString()}`);
   },
 
+  getExams: () => request('/api/exams'),
+  createExam: (name) => request('/api/exams', { method: 'POST', body: JSON.stringify({ name }) }),
+  updateExam: (id, data) => request(`/api/exams/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteExam: (id) => request(`/api/exams/${id}`, { method: 'DELETE' }),
   // Items on the Tasks page (inbox, task, project, goal, buy)
   getTasks: (kind, projectId) => {
     const params = new URLSearchParams();
