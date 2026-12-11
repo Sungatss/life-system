@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="200" viewBox="0 0 560 200">
+  <!-- Original artwork for the Yozakura theme: a hanging cherry branch, two lanterns and a distant torii. -->
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4dc" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#f7c9a8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#f7c9a8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lantern-glow">
+      <stop offset="0" stop-color="#ffb867" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffb867" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" x2="1">
+      <stop offset="0" stop-color="#d8442f"/>
+      <stop offset="0.5" stop-color="#ff8a4c"/>
+      <stop offset="1" stop-color="#c7392c"/>
+    </linearGradient>
+    <g id="flower">
+      <circle cx="0" cy="-5" r="5" fill="#f7b6cf"/>
+      <circle cx="4.8" cy="-1.5" r="5" fill="#f4a3c3"/>
+      <circle cx="3" cy="4" r="5" fill="#f7b6cf"/>
+      <circle cx="-3" cy="4" r="5" fill="#f4a3c3"/>
+      <circle cx="-4.8" cy="-1.5" r="5" fill="#f7b6cf"/>
+      <circle cx="0" cy="0" r="2.2" fill="#c2507e"/>
+    </g>
+  </defs>
+
+  <circle cx="400" cy="110" r="110" fill="url(#glow)" opacity="0.6"/>
+
+  <!-- Hanging branch from the top right -->
+  <path d="M560 6 C500 14 450 30 400 26 C350 22 320 40 280 54" stroke="#21172e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M470 22 C460 50 440 70 430 96" stroke="#21172e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M352 30 C340 52 318 64 300 86" stroke="#21172e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M520 12 C530 40 528 60 540 80" stroke="#21172e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+  <g opacity="0.95">
+    <use href="#flower" transform="translate(284 52) scale(1.1)"/>
+    <use href="#flower" transform="translate(304 84) scale(0.9)"/>
+    <use href="#flower" transform="translate(320 44) scale(0.8)"/>
+    <use href="#flower" transform="translate(352 30) scale(1)"/>
+    <use href="#flower" transform="translate(376 22) scale(0.75)"/>
+    <use href="#flower" transform="translate(432 94) scale(1.05)"/>
+    <use href="#flower" transform="translate(446 64) scale(0.85)"/>
+    <use href="#flower" transform="translate(462 32) scale(1)"/>
+    <use href="#flower" transform="translate(494 18) scale(0.8)"/>
+    <use href="#flower" transform="translate(536 74) scale(1)"/>
+    <use href="#flower" transform="translate(528 44) scale(0.8)"/>
+    <circle cx="335" cy="64" r="3.2" fill="#f7b6cf" opacity="0.8"/>
+    <circle cx="418" cy="40" r="3" fill="#f4a3c3" opacity="0.8"/>
+    <circle cx="512" cy="56" r="2.6" fill="#f7b6cf" opacity="0.8"/>
+  </g>
+
+  <!-- Two lanterns -->
+  <g transform="translate(212 34)">
+    <line x1="0" y1="-34" x2="0" y2="0" stroke="#21172e" stroke-width="2"/>
+    <circle cx="0" cy="26" r="44" fill="url(#lantern-glow)"/>
+    <rect x="-11" y="0" width="22" height="5" rx="1.5" fill="#21172e"/>
+    <path d="M-15 5 Q-21 26 -15 47 L15 47 Q21 26 15 5 Z" fill="url(#paper)"/>
+    <path d="M-17 15 H17 M-19 26 H19 M-17 37 H17" stroke="#9e2f2a" stroke-width="1.2" opacity="0.6"/>
+    <rect x="-11" y="47" width="22" height="5" rx="1.5" fill="#21172e"/>
+    <line x1="0" y1="52" x2="0" y2="64" stroke="#e1a04e" stroke-width="2"/>
+  </g>
+  <g transform="translate(254 52) scale(0.78)">
+    <line x1="0" y1="-60" x2="0" y2="0" stroke="#21172e" stroke-width="2"/>
+    <circle cx="0" cy="26" r="44" fill="url(#lantern-glow)"/>
+    <rect x="-11" y="0" width="22" height="5" rx="1.5" fill="#21172e"/>
+    <path d="M-15 5 Q-21 26 -15 47 L15 47 Q21 26 15 5 Z" fill="url(#paper)"/>
+    <path d="M-17 15 H17 M-19 26 H19 M-17 37 H17" stroke="#9e2f2a" stroke-width="1.2" opacity="0.6"/>
+    <rect x="-11" y="47" width="22" height="5" rx="1.5" fill="#21172e"/>
+    <line x1="0" y1="52" x2="0" y2="64" stroke="#e1a04e" stroke-width="2"/>
+  </g>
+
+  <!-- Distant torii and water line -->
+  <g transform="translate(400 168)" fill="#d23f35" opacity="0.9">
+    <path d="M-34 -2 Q0 -9 34 -2 L37 -7 Q0 -15 -37 -7 Z"/>
+    <rect x="-29" y="0" width="58" height="4" fill="#b8342d"/>
+    <rect x="-23" y="0" width="5" height="32"/>
+    <rect x="18" y="0" width="5" height="32"/>
+  </g>
+  <path d="M250 196 Q400 188 560 194" stroke="#fbe7c6" stroke-width="1.5" fill="none" opacity="0.25"/>
+</svg>

@@ -22,8 +22,8 @@
         var theme = localStorage.getItem('life-system-theme');
         if (theme) root.setAttribute('data-theme', theme);
         root.setAttribute('data-font', localStorage.getItem('life-system-font') || 'theme');
-        if (theme === 'deep-black' || theme === 'dark-gray' || theme === 'ascii-ink' || theme === 'glass-green') {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'deep-black' ? '#08090b' : '#121212');
+        if (theme === 'deep-black' || theme === 'dark-gray' || theme === 'ascii-ink' || theme === 'glass-green' || theme === 'yozakura') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'deep-black' ? '#08090b' : theme === 'yozakura' ? '#0a0c22' : '#121212');
         }
       } catch (error) { /* Storage can be unavailable in private modes; React applies the default. */ }
     </script>
