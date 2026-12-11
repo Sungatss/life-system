@@ -8,6 +8,7 @@ import LoginScreen from './components/LoginScreen';
 import CatPet from './components/CatPet';
 import AsciiBackground from './components/AsciiBackground';
 import YozakuraBackground from './components/YozakuraBackground';
+import VoyageBackground from './components/VoyageBackground';
 import { api } from './api/client';
 import { getTheme } from './theme';
 import { getFont } from './fonts';
@@ -207,7 +208,8 @@ export default function App() {
   };
 
   const background = theme === 'ascii-ink' ? <AsciiBackground paused={asciiPaused} />
-    : theme === 'yozakura' ? <YozakuraBackground paused={asciiPaused} /> : null;
+    : theme === 'yozakura' ? <YozakuraBackground paused={asciiPaused} />
+    : theme === 'night-voyage' ? <VoyageBackground paused={asciiPaused} /> : null;
   if (authState.loading) return <>{background}<div className="login-shell" role="status">Opening Lock In…</div></>;
   if (!authState.authenticated) return <>{background}<LoginScreen configured={authState.configured} serverError={authError} onLogin={() => setAuthState((current) => ({ ...current, authenticated: true }))} onRetry={retrySession} /></>;
 

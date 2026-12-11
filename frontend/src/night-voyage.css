@@ -1,0 +1,335 @@
+/*
+ * Night Voyage: an original pirate-sea theme.
+ * Uses the Premium shell (see premium-themes.css) for layout, with deep-sea navy surfaces,
+ * treasure-gold accents and pirate-red actions over an animated night ocean.
+ * Cards are nearly opaque so text stays readable whatever the scene is doing.
+ * The pause setting and reduced-motion preference stop all ambient motion.
+ */
+
+:root[data-theme='night-voyage'] {
+  color-scheme: dark;
+  --font-app: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Liberation Serif', Georgia, 'Times New Roman', serif;
+
+  --bg-primary: #05080f;
+  --bg-sidebar: rgb(6 11 20 / 0.95);
+  --bg-surface: rgb(10 18 32 / 0.92);
+  --bg-surface-hover: rgb(17 28 47 / 0.95);
+  --bg-subtle: rgb(255 255 255 / 0.06);
+  --bg-elevated: #0e1829;
+  --input-bg: rgb(3 7 14 / 0.65);
+  --nav-hover: rgb(255 255 255 / 0.05);
+  --nav-active: rgb(242 179 61 / 0.12);
+
+  --border-subtle: rgb(150 190 230 / 0.14);
+  --border-input: rgb(150 190 230 / 0.24);
+  --border-strong: rgb(170 205 240 / 0.36);
+
+  --text-primary: #f2ecdf;
+  --text-secondary: #c5cbd5;
+  --text-muted: #919dae;
+
+  --accent: #f2b33d;
+  --accent-text: #f6c460;
+  --accent-subtle: rgb(242 179 61 / 0.13);
+  --accent-border: rgb(242 179 61 / 0.42);
+  --secondary-accent: #45c1cf;
+  --focus: #f2b33d;
+  --focus-soft: rgb(242 179 61 / 0.25);
+
+  --action-bg: #b3302a;
+  --action-hover: #c73b33;
+  --action-border: #de5a4e;
+  --action-text: #ffffff;
+  --progress: linear-gradient(90deg, #d98d22, #ffd56b);
+
+  --success: #7fd6b0;
+  --success-subtle: rgb(127 214 176 / 0.13);
+  --warning: #f2c36b;
+  --warning-subtle: rgb(242 195 107 / 0.13);
+  --danger: #ff8a7a;
+  --danger-subtle: rgb(255 138 122 / 0.13);
+
+  --heatmap-1: #13243a;
+  --heatmap-2: #1f4f63;
+  --heatmap-3: #b98327;
+  --heatmap-4: #f2b33d;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-subtle: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 14px 34px rgb(0 0 0 / 0.4);
+  --shadow-floating: 0 22px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(242 179 61 / 0.14);
+  --scrim: rgb(2 4 9 / 0.66);
+}
+
+/* ---- The night sea behind everything ---- */
+.voyage-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background:
+    radial-gradient(ellipse 45% 38% at 84% 14%, rgb(150 185 230 / 0.28), transparent 70%),
+    radial-gradient(ellipse 70% 26% at 30% 66%, rgb(110 70 150 / 0.28), transparent 70%),
+    radial-gradient(ellipse 90% 24% at 60% 68%, rgb(40 150 175 / 0.3), transparent 70%),
+    linear-gradient(180deg, #03050c 0%, #081430 36%, #142c52 60%, #1f4467 72%);
+}
+:root[data-theme='night-voyage'] #root { isolation: isolate; }
+:root[data-theme='night-voyage'] :is(.app-shell, .login-shell) { position: relative; z-index: 1; }
+:root[data-theme='night-voyage'] body { background: var(--bg-primary); }
+
+.nv-stars { position: absolute; top: 0; left: 0; width: 1.5px; height: 1.5px; border-radius: 50%; animation: nv-twinkle 5s ease-in-out infinite alternate; }
+
+.nv-moon {
+  position: absolute;
+  top: clamp(36px, 8vh, 96px);
+  right: clamp(28px, 10vw, 200px);
+  width: clamp(70px, 8.5vw, 124px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 40%, rgb(180 190 205 / 0.5) 0 8%, transparent 9%),
+    radial-gradient(circle at 64% 62%, rgb(180 190 205 / 0.45) 0 6%, transparent 7%),
+    radial-gradient(circle at 58% 28%, rgb(180 190 205 / 0.35) 0 4%, transparent 5%),
+    radial-gradient(circle at 40% 36%, #fbfbf4, #dfe4ea 70%, #b9c3cf);
+  box-shadow: 0 0 40px 12px rgb(205 225 245 / 0.22), 0 0 140px 60px rgb(150 190 230 / 0.1);
+}
+
+.nv-cloud {
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgb(120 150 190 / 0.55), rgb(24 38 64 / 0.9) 45%);
+  filter: blur(7px);
+  will-change: transform;
+}
+.nv-cloud.one { top: 11vh; width: 420px; height: 54px; animation: nv-drift 95s linear -20s infinite; }
+.nv-cloud.two { top: 18vh; width: 300px; height: 40px; animation: nv-drift 130s linear -75s infinite; }
+.nv-cloud.three { top: 5vh; width: 520px; height: 64px; opacity: 0.8; animation: nv-drift 160s linear -120s infinite; }
+
+/* Distant storm: a bolt and a faint sky flash every few seconds. */
+.nv-bolt {
+  position: absolute;
+  top: 16vh;
+  left: 64vw;
+  width: 34px;
+  opacity: 0;
+  filter: drop-shadow(0 0 12px #bfe0ff);
+  animation: nv-bolt 11s linear 3s infinite;
+}
+.nv-flash { position: absolute; inset: 0; background: rgb(180 215 255 / 0.12); opacity: 0; animation: nv-flash 11s linear 3s infinite; }
+
+.nv-gulls {
+  position: absolute;
+  top: 24vh;
+  left: 0;
+  width: 70px;
+  fill: none;
+  stroke: #9fb3c9;
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: nv-gulls 48s linear -10s infinite;
+}
+
+.nv-island { position: absolute; left: 14vw; bottom: calc(min(34vh, 300px) - 16px); width: clamp(220px, 26vw, 420px); overflow: visible; }
+.nv-beam { transform-box: view-box; transform-origin: 262px 52px; animation: nv-beam 7s ease-in-out infinite alternate; }
+.nv-lamp { animation: nv-lamp 2.4s ease-in-out infinite alternate; }
+
+/* The sea: three wave bands scrolling at different speeds. */
+.nv-sea { position: absolute; left: 0; right: 0; bottom: 0; height: min(34vh, 300px); }
+.nv-wave { position: absolute; left: 0; bottom: 0; width: calc(100% + 800px); will-change: transform; }
+.nv-wave.far { height: 100%; animation: nv-roll 70s linear infinite; }
+.nv-wave.mid { height: 66%; animation: nv-roll 38s linear infinite; }
+.nv-wave.near { height: 34%; animation: nv-roll 22s linear infinite; }
+
+.nv-moonpath {
+  position: absolute;
+  right: calc(clamp(28px, 10vw, 200px) + clamp(70px, 8.5vw, 124px) / 2 - 60px);
+  top: 12px;
+  width: 120px;
+  height: 70%;
+  background: repeating-linear-gradient(180deg, rgb(230 240 250 / 0.55) 0 2px, transparent 2px 11px);
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 20%, transparent 75%);
+  animation: nv-shimmer 3.2s ease-in-out infinite alternate;
+}
+.nv-sparkles { position: absolute; top: 18%; left: 0; width: 2px; height: 2px; border-radius: 50%; animation: nv-twinkle 2.6s ease-in-out infinite alternate; }
+
+/* The galleon crosses the horizon slowly while bobbing on the swell. */
+.nv-ship-track { position: absolute; left: 0; bottom: calc(66% - 58px); animation: nv-sail 180s linear -70s infinite; will-change: transform; }
+.nv-ship-bob { animation: nv-bob 6.5s ease-in-out infinite alternate; transform-origin: 50% 85%; }
+.nv-ship { display: block; width: clamp(160px, 15vw, 260px); overflow: visible; filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.45)); }
+.nv-flag { transform-box: fill-box; transform-origin: left center; animation: nv-flag 1.6s ease-in-out infinite alternate; }
+.nv-windows, .nv-stern-lamp { animation: nv-lamp 3s ease-in-out infinite alternate; }
+
+.nv-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 120% 95% at 50% 35%, transparent 55%, rgb(0 0 0 / 0.55)); }
+
+.voyage-sky.is-paused,
+.voyage-sky.is-paused * { animation-play-state: paused !important; }
+
+@keyframes nv-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes nv-drift { from { transform: translateX(-45vw); } to { transform: translateX(135vw); } }
+@keyframes nv-roll { from { transform: translateX(0); } to { transform: translateX(-800px); } }
+@keyframes nv-sail { from { transform: translateX(-22vw); } to { transform: translateX(112vw); } }
+@keyframes nv-bob {
+  0% { transform: translateY(0) rotate(-2.5deg); }
+  50% { transform: translateY(-7px) rotate(1deg); }
+  100% { transform: translateY(-2px) rotate(3deg); }
+}
+@keyframes nv-flag { from { transform: skewY(-4deg) scaleX(0.96); } to { transform: skewY(5deg) scaleX(1.03); } }
+@keyframes nv-beam { from { transform: rotate(-26deg); opacity: 0.55; } to { transform: rotate(18deg); opacity: 1; } }
+@keyframes nv-lamp { from { opacity: 0.65; } to { opacity: 1; } }
+@keyframes nv-shimmer { from { opacity: 0.4; transform: scaleX(0.85); } to { opacity: 0.85; transform: scaleX(1.1); } }
+@keyframes nv-gulls {
+  0% { transform: translate(-10vw, 0); }
+  50% { transform: translate(50vw, -4vh); }
+  100% { transform: translate(110vw, 1vh); }
+}
+@keyframes nv-bolt { 0%, 90% { opacity: 0; } 90.6% { opacity: 1; } 91.4% { opacity: 0.2; } 92% { opacity: 0.9; } 93.5%, 100% { opacity: 0; } }
+@keyframes nv-flash { 0%, 90% { opacity: 0; } 90.6% { opacity: 1; } 91.4% { opacity: 0; } 92% { opacity: 0.7; } 93.5%, 100% { opacity: 0; } }
+
+/* ---- Surfaces ---- */
+:root[data-theme='night-voyage'] .app-header { background: transparent; }
+:root[data-theme='night-voyage'] :is(.progress-slim, .project-card, .goal-card) { background: var(--bg-surface); border-color: var(--border-subtle); }
+:root[data-theme='night-voyage'] :is(.item-panel, .modal-content) { background: rgb(12 21 37 / 0.97); }
+:root[data-theme='night-voyage'] .reorganized-banner { background: rgb(36 26 12 / 0.95); border-left-color: var(--accent); }
+:root[data-theme='night-voyage'] .settings-page {
+  padding: 28px 32px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-subtle);
+}
+:root[data-theme='night-voyage'] .achievement-tile { background: rgb(4 9 18 / 0.7); }
+:root[data-theme='night-voyage'] ::selection { color: #1b1206; background: #f2c36b; }
+:root[data-theme='night-voyage'] * { scrollbar-color: rgb(242 179 61 / 0.35) transparent; }
+/* A thin gold rope along the top of each main card. */
+:root[data-theme='night-voyage'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero) {
+  border-top-color: rgb(242 179 61 / 0.32);
+}
+
+/* ---- Type: captain's-log serif with gilded titles ---- */
+:root[data-theme='night-voyage'] :is(.cockpit-title, .review-title, .profile-page-title, .settings-page-heading h1) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff1c7 10%, #f2b33d 60%, #c9861f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgb(242 179 61 / 0.2));
+}
+:root[data-theme='night-voyage'] .section-title { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.02em; }
+:root[data-theme='night-voyage'] .section-title-wrap > svg { color: var(--accent); }
+:root[data-theme='night-voyage'] .cockpit-weekday { color: var(--secondary-accent); letter-spacing: 0.24em; text-transform: uppercase; font-size: 11.5px; font-weight: 600; }
+
+/* Brand: a gold anchor medallion. No display here, so the collapsed sidebar can hide it. */
+:root[data-theme='night-voyage'] .sidebar-top .brand { align-items: center; gap: 10px; font-family: var(--font-display); letter-spacing: 0.01em; }
+:root[data-theme='night-voyage'] .sidebar-top .brand::before {
+  content: '';
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: #7d1f1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6c460' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2.2'/%3E%3Cpath d='M12 7.2V21M7 11h10M4.5 14.5a7.5 7.5 0 0 0 15 0'/%3E%3C/svg%3E") center / 18px no-repeat;
+  box-shadow: 0 0 0 2px #c99a3e inset, 0 4px 14px rgb(179 48 42 / 0.45);
+}
+@media (min-width: 901px) {
+  :root[data-theme='night-voyage'] .sidebar-collapsed .sidebar-top .brand::before { display: none; }
+}
+
+/* Active navigation: a gold marker like a compass needle. */
+:root[data-theme='night-voyage'] .sidebar-link { position: relative; }
+:root[data-theme='night-voyage'] .sidebar-link.active { border-color: var(--accent-border); box-shadow: 0 0 20px rgb(242 179 61 / 0.1); }
+:root[data-theme='night-voyage'] .sidebar-link.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffe08a, #c9861f);
+  box-shadow: 0 0 10px #f2b33d;
+}
+
+/* ---- Today's header: a card with the treasure map pinned on the right ---- */
+:root[data-theme='night-voyage'] .cockpit-date-banner {
+  position: relative;
+  min-height: 176px;
+  padding: 26px 28px;
+  border: 1px solid var(--border-subtle);
+  border-top-color: rgb(242 179 61 / 0.32);
+  border-radius: var(--radius-lg);
+  background:
+    url('/art/voyage-map.svg') right center / auto 100% no-repeat,
+    linear-gradient(110deg, rgb(10 18 32 / 0.95) 40%, rgb(16 34 56 / 0.9));
+  box-shadow: var(--shadow-subtle);
+  overflow: hidden;
+}
+:root[data-theme='night-voyage'] .cockpit-date-banner > * { position: relative; z-index: 1; }
+
+/* ---- Controls ---- */
+:root[data-theme='night-voyage'] :is(.btn-primary, .login-card button) {
+  background-image: linear-gradient(180deg, #c83a31, #962620);
+  box-shadow: 0 0 0 1px rgb(242 179 61 / 0.35) inset, 0 6px 18px rgb(179 48 42 / 0.35);
+}
+:root[data-theme='night-voyage'] :is(.kind-chip, .area-chip).active { box-shadow: 0 0 14px rgb(242 179 61 / 0.2); }
+:root[data-theme='night-voyage'] .items-tabs button.active { border-bottom-color: var(--accent); text-shadow: 0 0 12px rgb(242 179 61 / 0.45); }
+:root[data-theme='night-voyage'] .custom-checkbox.checked { background: linear-gradient(135deg, #ffd56b, #d98d22); border-color: transparent; color: #2a1a05; }
+:root[data-theme='night-voyage'] :is(.project-card, .goal-card) { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+:root[data-theme='night-voyage'] :is(.project-card, .goal-card):hover { transform: translateY(-2px); border-color: var(--accent-border); box-shadow: 0 12px 30px rgb(242 179 61 / 0.12); }
+
+/* Progress bars: gold with a glint sweeping across. */
+:root[data-theme='night-voyage'] :is(.progress-goal-fill, .profile-level-bar span, .project-bar > span) { position: relative; overflow: hidden; background: var(--progress); }
+:root[data-theme='night-voyage'] :is(.progress-goal-fill, .profile-level-bar span, .project-bar > span)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.7) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: nv-glint 3.4s ease-in-out infinite;
+}
+@keyframes nv-glint { 0%, 45% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+/* Finishing something flips a gold coin. */
+:root[data-theme='night-voyage'] .completion-flash::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff6c4 0 18%, #f2b33d 46%, #a86d16 100%);
+  box-shadow: 0 0 0 2px #c98a22 inset, 0 0 16px rgb(242 179 61 / 0.75);
+  animation: nv-coin 950ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes nv-coin {
+  0% { opacity: 0; transform: translateY(6px) rotateY(0deg) scale(0.6); }
+  25% { opacity: 1; transform: translateY(-14px) rotateY(270deg) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-40px) rotateY(900deg) scale(0.9); }
+}
+
+/* Pages sail in from the right. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='night-voyage'] .app-main > * { animation: nv-page-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes nv-page-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 900px) {
+  .nv-island { width: 200px; }
+  .nv-cloud.three { display: none; }
+}
+@media (max-width: 640px) {
+  :root[data-theme='night-voyage'] .settings-page { padding: 20px 16px; }
+  :root[data-theme='night-voyage'] .cockpit-date-banner { min-height: 200px; padding: 20px 20px 104px; background-size: auto 96px, auto; background-position: right 4px bottom 4px, center; }
+  .nv-sea { height: 26vh; }
+  .nv-island { bottom: calc(26vh - 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage-sky, .voyage-sky * { animation: none !important; }
+  .nv-ship-track { transform: translateX(62vw); }
+  .nv-bolt, .nv-flash { display: none; }
+  :root[data-theme='night-voyage'] :is(.progress-goal-fill, .profile-level-bar span, .project-bar > span)::after { display: none; }
+}

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="200" viewBox="0 0 560 200">
+  <!-- Original artwork for the Night Voyage theme: a torn treasure map with a route to an X. -->
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecd9ac"/>
+      <stop offset="0.6" stop-color="#dcc28a"/>
+      <stop offset="1" stop-color="#c4a466"/>
+    </linearGradient>
+    <radialGradient id="burn" cx="0.5" cy="0.5" r="0.62">
+      <stop offset="0.7" stop-color="#6b4a22" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6b4a22" stop-opacity="0.55"/>
+    </radialGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" fill="none" stroke="#7a5a2e" stroke-width="0.6" opacity="0.35"/>
+    </pattern>
+    <clipPath id="sheet">
+      <path id="edge" d="M238 18 L262 12 L280 20 L304 10 L330 16 L352 8 L380 15 L402 9 L428 17 L452 10 L478 18 L500 12 L524 20 L546 14 L552 38 L546 62 L554 88 L547 112 L553 140 L545 166 L550 188 L526 182 L500 190 L476 183 L450 191 L424 184 L398 192 L372 185 L346 191 L320 184 L294 190 L268 183 L244 189 L240 164 L246 138 L238 112 L245 86 L237 60 L244 36 Z"/>
+    </clipPath>
+  </defs>
+
+  <use href="#edge" fill="#000" opacity="0.35" transform="translate(4 5)"/>
+  <g clip-path="url(#sheet)">
+    <rect x="230" y="0" width="330" height="200" fill="url(#paper)"/>
+    <rect x="230" y="0" width="330" height="200" fill="url(#grid)"/>
+    <rect x="230" y="0" width="330" height="200" fill="url(#burn)"/>
+
+    <!-- Sea lines -->
+    <g fill="none" stroke="#6a4c26" stroke-width="1.2" stroke-linecap="round" opacity="0.55">
+      <path d="M262 150 q6 -5 12 0 t12 0"/>
+      <path d="M300 168 q6 -5 12 0 t12 0"/>
+      <path d="M420 44 q6 -5 12 0 t12 0"/>
+      <path d="M470 160 q6 -5 12 0 t12 0"/>
+      <path d="M352 60 q6 -5 12 0 t12 0"/>
+    </g>
+
+    <!-- Islands -->
+    <path d="M300 88 Q312 66 336 72 Q352 62 366 78 Q378 96 360 108 Q338 120 318 110 Q298 104 300 88 Z" fill="#c3a46a" stroke="#5a3d1e" stroke-width="1.6"/>
+    <path d="M440 98 Q452 78 478 84 Q500 80 508 100 Q516 124 494 134 Q470 144 452 132 Q432 120 440 98 Z" fill="#c3a46a" stroke="#5a3d1e" stroke-width="1.6"/>
+    <path d="M404 150 Q412 140 426 144 Q436 152 426 160 Q412 166 404 150 Z" fill="#c3a46a" stroke="#5a3d1e" stroke-width="1.4"/>
+    <!-- Palm and mountain marks -->
+    <path d="M332 92 L340 80 L348 92 M470 110 L478 96 L486 110" fill="none" stroke="#5a3d1e" stroke-width="1.4"/>
+    <path d="M462 120 Q463 108 460 100 M460 100 q-8 -2 -12 4 M460 100 q8 -4 12 2 M460 100 q-2 -8 -8 -10" fill="none" stroke="#5a3d1e" stroke-width="1.3" stroke-linecap="round"/>
+
+    <!-- Dotted route to the treasure -->
+    <path d="M270 120 Q290 140 318 128 Q352 112 372 136 Q392 160 420 128 Q438 108 470 116" fill="none" stroke="#7a2b1f" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>
+    <g stroke="#b3261e" stroke-width="3.6" stroke-linecap="round">
+      <line x1="463" y1="109" x2="477" y2="123"/>
+      <line x1="477" y1="109" x2="463" y2="123"/>
+    </g>
+
+    <!-- Compass rose -->
+    <g transform="translate(280 52)" stroke="#5a3d1e" stroke-width="1">
+      <circle r="20" fill="none" opacity="0.7"/>
+      <circle r="14" fill="none" opacity="0.45"/>
+      <path d="M0 -24 L4 -4 L0 0 Z" fill="#7a2b1f"/>
+      <path d="M0 -24 L-4 -4 L0 0 Z" fill="#c9a46a"/>
+      <path d="M0 24 L4 4 L0 0 Z" fill="#5a3d1e"/>
+      <path d="M0 24 L-4 4 L0 0 Z" fill="#c9a46a"/>
+      <path d="M24 0 L4 4 L0 0 Z" fill="#5a3d1e"/>
+      <path d="M24 0 L4 -4 L0 0 Z" fill="#c9a46a"/>
+      <path d="M-24 0 L-4 4 L0 0 Z" fill="#5a3d1e"/>
+      <path d="M-24 0 L-4 -4 L0 0 Z" fill="#c9a46a"/>
+      <text y="-28" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#5a3d1e" stroke="none">N</text>
+    </g>
+
+    <!-- A tiny ship on the route -->
+    <g transform="translate(388 70)" fill="#5a3d1e">
+      <path d="M-12 8 L12 8 L8 14 L-8 14 Z"/>
+      <line x1="0" y1="-10" x2="0" y2="8" stroke="#5a3d1e" stroke-width="1.4"/>
+      <path d="M1 -9 Q10 -2 1 6 Z"/>
+      <path d="M-1 -7 Q-8 -1 -1 5 Z"/>
+    </g>
+  </g>
+  <use href="#edge" fill="none" stroke="#7a5a2e" stroke-width="1.5" opacity="0.7"/>
+</svg>
