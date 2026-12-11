@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, GraduationCap, Plus, Trash2 } from 'lucide-react';
+import { Check, GraduationCap, Plus, Skull, Swords, Trash2, Trophy } from 'lucide-react';
 import { api } from '../api/client';
+import { BOSS_MAX_HP, HITS, PLAN_MIN_LENGTH, bossHp, hasPlan } from '../utils/examBoss';
 import './ExamsPage.css';
 
 const SAVE_DELAY = 800;
 const checks = [
-  { key: 'midterm_done', label: 'Midterm 2' },
-  { key: 'exam_done', label: 'Exam' },
+  { key: 'midterm_done', label: 'Midterm 2', damage: HITS.midterm_done },
+  { key: 'exam_done', label: 'Exam', damage: HITS.exam_done },
 ];
 
 export default function ExamsPage() {
@@ -20,6 +21,7 @@ export default function ExamsPage() {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [hits, setHits] = useState({}); // { [id]: { amount, at } } drives the damage pop-up
   const timers = useRef({});
   const savedPlans = useRef({});
 
@@ -48,6 +50,10 @@ export default function ExamsPage() {
 
   const setError = (id, message) => setRowError((current) => ({ ...current, [id]: message }));
 
+  const registerHit = (id, before, after) => {
+    if (before !== after) setHits((current) => ({ ...current, [id]: { amount: before - after, at: Date.now() } }));
+  };
+
   const savePlan = async (id, text) => {
     clearTimeout(timers.current[id]);
     if (savedPlans.current[id] === text) return;
@@ -62,6 +68,8 @@ export default function ExamsPage() {
   };
 
   const editPlan = (id, text) => {
+    const discipline = disciplines.find((item) => item.id === id);
+    if (discipline) registerHit(id, bossHp(discipline, plans[id]), bossHp(discipline, text));
     setPlans((current) => ({ ...current, [id]: text }));
     setPlanStatus((current) => ({ ...current, [id]: 'editing' }));
     clearTimeout(timers.current[id]);
@@ -70,6 +78,7 @@ export default function ExamsPage() {
 
   const toggle = async (discipline, key) => {
     const value = !discipline[key];
+    registerHit(discipline.id, bossHp(discipline, plans[discipline.id]), bossHp({ ...discipline, [key]: value }, plans[discipline.id]));
     const apply = (next) => setDisciplines((current) => current.map((item) => item.id === discipline.id ? { ...item, [key]: next } : item));
     apply(value);
     setError(discipline.id, '');
@@ -111,8 +120,7 @@ export default function ExamsPage() {
     }
   };
 
-  const total = disciplines.length * checks.length;
-  const done = disciplines.reduce((sum, item) => sum + checks.filter(({ key }) => item[key]).length, 0);
+  const defeated = disciplines.filter((item) => bossHp(item, plans[item.id]) === 0).length;
 
   const statusText = (id) => ({
     editing: 'Unsaved…',
@@ -125,16 +133,16 @@ export default function ExamsPage() {
     <div className="exams-page">
       <div className="cockpit-date-banner exams-banner">
         <h1 className="cockpit-title">Exams</h1>
-        <p className="page-intro">Tick off each midterm and exam, and plan how you will study for it.</p>
+        <p className="page-intro">Every discipline is a boss. A study plan hits for {HITS.plan}, Midterm 2 for {HITS.midterm_done} and the exam for {HITS.exam_done}.</p>
       </div>
 
       <section className="cockpit-section exams-section" aria-labelledby="exams-list-heading">
         <div className="section-header">
           <div className="section-title-wrap">
-            <GraduationCap size={17} aria-hidden="true" />
-            <h2 className="section-title" id="exams-list-heading">Disciplines</h2>
+            <Swords size={17} aria-hidden="true" />
+            <h2 className="section-title" id="exams-list-heading">Bosses</h2>
           </div>
-          {!loading && !loadError && total > 0 && <span className="section-badge">{done} / {total} done</span>}
+          {!loading && !loadError && disciplines.length > 0 && <span className="section-badge">{defeated} / {disciplines.length} defeated</span>}
         </div>
 
         {loading ? <div className="empty-state"><p>Loading your exams…</p></div> :
@@ -150,10 +158,24 @@ export default function ExamsPage() {
             </div>
           ) : (
             <ul className="exams-list">
-              {disciplines.map((discipline) => (
-                <li className="exam-item" key={discipline.id}>
+              {disciplines.map((discipline) => {
+                const hp = bossHp(discipline, plans[discipline.id]);
+                const hit = hits[discipline.id];
+                return (
+                <li className={`exam-item${hp === 0 ? ' defeated' : ''}`} key={discipline.id}>
                   <div className="exam-head">
-                    <h3 className="exam-name">{discipline.name}</h3>
+                    <span key={hit?.at} className={`boss-avatar${hit ? (hit.amount > 0 ? ' is-hit' : ' is-healed') : ''}`} aria-hidden="true">
+                      {hp === 0 ? <Trophy size={22} /> : <Skull size={22} />}
+                      {hit && <span className={`boss-damage${hit.amount < 0 ? ' heal' : ''}`}>{hit.amount > 0 ? `−${hit.amount}` : `+${-hit.amount}`}</span>}
+                    </span>
+                    <div className="boss-info">
+                      <h3 className="exam-name">{discipline.name}</h3>
+                      <div className="boss-hp" role="meter" aria-label={`${discipline.name} boss health`} aria-valuemin={0} aria-valuemax={BOSS_MAX_HP} aria-valuenow={hp}>
+                        <span className="boss-hp-bar"><span style={{ width: `${hp}%` }} /></span>
+                        <small>{hp === 0 ? 'Defeated' : `${hp} / ${BOSS_MAX_HP} HP`}</small>
+                      </div>
+                    </div>
+                    {hp === 0 && <span className="boss-stamp" aria-hidden="true">Defeated</span>}
                     <div className="exam-delete">
                       {confirmDeleteId === discipline.id && (
                         <button type="button" className="exam-action" onClick={() => setConfirmDeleteId(null)}>Cancel</button>
@@ -171,18 +193,20 @@ export default function ExamsPage() {
                   </div>
 
                   <div className="exam-checks">
-                    {checks.map(({ key, label }) => (
+                    {checks.map(({ key, label, damage }) => (
                       <label className={`exam-check${discipline[key] ? ' done' : ''}`} key={key}>
                         <input type="checkbox" className="sr-only" checked={discipline[key]} onChange={() => toggle(discipline, key)} />
                         <span className={`custom-checkbox${discipline[key] ? ' checked' : ''}`} aria-hidden="true">
                           {discipline[key] && <Check size={12} strokeWidth={3} />}
                         </span>
-                        {label}
+                        {label}<span className="exam-hit">−{damage}</span>
                       </label>
                     ))}
                   </div>
 
-                  <label className="exam-plan-label" htmlFor={`exam-plan-${discipline.id}`}>Study plan</label>
+                  <label className="exam-plan-label" htmlFor={`exam-plan-${discipline.id}`}>
+                    Study plan <span className={`exam-hit${hasPlan(plans[discipline.id]) ? ' landed' : ''}`}>−{HITS.plan}{hasPlan(plans[discipline.id]) ? '' : ` at ${PLAN_MIN_LENGTH}+ characters`}</span>
+                  </label>
                   <textarea
                     id={`exam-plan-${discipline.id}`}
                     className="task-input-field exam-plan"
@@ -196,7 +220,8 @@ export default function ExamsPage() {
                   <p className={`exam-plan-status${planStatus[discipline.id] === 'error' ? ' error' : ''}`} aria-live="polite">{statusText(discipline.id)}</p>
                   {rowError[discipline.id] && <p className="form-error" role="alert">{rowError[discipline.id]}</p>}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
       </section>

@@ -38,3 +38,47 @@
   .exams-add-form { flex-direction: column; }
   .exams-add-form .btn-primary { width: 100%; }
 }
+
+/* Boss cards */
+.exam-head { position: relative; align-items: center; }
+.boss-avatar {
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex: none;
+  border-radius: 14px; background: var(--danger-subtle); color: var(--danger);
+}
+.exam-item.defeated .boss-avatar { background: rgba(212, 160, 32, 0.18); color: #d4a020; }
+.boss-info { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.boss-hp { display: flex; align-items: center; gap: 10px; }
+.boss-hp-bar { flex: 1; max-width: 320px; height: 9px; border-radius: 5px; background: var(--bg-subtle); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.boss-hp-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 70%, #ffb347)); transition: width 0.5s var(--ease-out, ease-out); }
+.boss-hp small { color: var(--text-muted); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exam-item.defeated .boss-hp small { color: #d4a020; }
+.exam-item.defeated .exam-name { color: var(--text-secondary); }
+
+.boss-damage {
+  position: absolute; top: -6px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  color: var(--danger); font-size: 15px; font-weight: 800; text-shadow: 0 1px 0 var(--bg-surface);
+  animation: boss-damage 1.1s ease-out forwards;
+}
+.boss-damage.heal { color: var(--success); }
+.boss-stamp {
+  position: absolute; right: 44px; top: 50%; padding: 3px 10px; transform: translateY(-50%) rotate(-8deg);
+  border: 2px solid #d4a020; border-radius: 6px; color: #d4a020; font-size: 13px; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; pointer-events: none;
+}
+.exam-hit { margin-left: 6px; color: var(--text-muted); font-size: 11px; font-weight: 600; }
+.exam-check.done .exam-hit, .exam-hit.landed { color: var(--danger); text-decoration: line-through; text-decoration-color: var(--text-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .boss-avatar.is-hit { animation: boss-shake 0.45s ease-in-out; }
+  .boss-avatar.is-healed { animation: boss-pulse 0.45s ease-out; }
+  .exam-item.defeated .boss-stamp { animation: boss-stamp 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+}
+@keyframes boss-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-4px) rotate(-6deg); } 40% { transform: translateX(4px) rotate(5deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes boss-pulse { 50% { transform: scale(1.12); } }
+@keyframes boss-damage { 0% { opacity: 0; translate: 0 6px; scale: 0.7; } 20% { opacity: 1; scale: 1.15; } 100% { opacity: 0; translate: 0 -24px; scale: 1; } }
+@keyframes boss-stamp { from { opacity: 0; transform: translateY(-50%) rotate(-8deg) scale(1.8); } }
+
+@media (max-width: 480px) {
+  .boss-stamp { right: 38px; font-size: 11px; }
+  .boss-avatar { width: 40px; height: 40px; }
+}

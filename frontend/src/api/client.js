@@ -43,7 +43,7 @@ async function request(endpoint, options = {}) {
   }
 
   const data = response.status === 204 ? null : await response.json();
-  if (options.method && options.method !== 'GET' && /^\/api\/(tasks|habits)(\/|$)/.test(endpoint)) {
+  if (options.method && options.method !== 'GET' && /^\/api\/(tasks|habits|exams|reviews)(\/|$)/.test(endpoint)) {
     window.dispatchEvent(new Event(PROGRESS_CHANGED));
   }
   return data;
@@ -72,6 +72,7 @@ export const api = {
   getReminderConfig: () => request('/api/reminders/config'),
   saveReminderSubscription: (data) => request('/api/reminders/subscriptions', { method: 'POST', body: JSON.stringify(data) }),
   removeReminderSubscription: (endpoint) => request('/api/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  getAchievements: () => request(`/api/achievements?timezone=${encodeURIComponent(localTimeZone())}`),
   getProgress: () => request(`/api/progress?timezone=${encodeURIComponent(localTimeZone())}`),
   getInbox: () => request('/api/inbox'),
   createInboxEntry: (content) => request('/api/inbox', {

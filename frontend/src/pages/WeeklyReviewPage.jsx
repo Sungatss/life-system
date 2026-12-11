@@ -17,6 +17,7 @@ import {
   Check,
 } from 'lucide-react';
 import { renderSafeMarkdown } from '../utils/markdown';
+import WeeklyRecapCard from '../components/WeeklyRecapCard';
 
 export default function WeeklyReviewPage() {
   const todayStr = getLocalDateStr();
@@ -221,6 +222,8 @@ export default function WeeklyReviewPage() {
           </div>
         )}
       </section>
+
+      {data && <WeeklyRecapCard data={data} isCurrentWeek={isCurrentWeek} />}
 
       {loading && !data && (
         <div className="empty-state">

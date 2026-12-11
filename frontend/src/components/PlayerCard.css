@@ -1,0 +1,31 @@
+.sidebar-player { align-items: center; }
+.player-avatar { position: relative; display: grid; place-items: center; width: 40px; height: 40px; flex: none; }
+.app-sidebar .sidebar-player .player-avatar img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.player-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.player-ring circle { fill: none; stroke-width: 3; }
+.player-ring-track { stroke: var(--border-subtle); }
+.player-ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray 0.6s var(--ease-out, ease-out); }
+.player-level-badge {
+  position: absolute; right: -4px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 4px;
+  display: grid; place-items: center; border-radius: 9px; border: 2px solid var(--bg-sidebar, var(--bg-surface));
+  background: var(--accent); color: var(--bg-primary); font-size: 10px; font-weight: 700; line-height: 1;
+}
+.player-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.player-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-primary); font-size: 13px; font-weight: 600; }
+.player-streak { display: inline-flex; align-items: center; gap: 2px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.player-streak.is-active { color: var(--warning); }
+.player-streak.at-risk { color: var(--text-muted); animation: player-flicker 2.4s ease-in-out infinite; }
+.player-xp-bar { display: block; height: 5px; border-radius: 3px; background: var(--bg-subtle); overflow: hidden; }
+.player-xp-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.6s var(--ease-out, ease-out); }
+.player-meta { color: var(--text-muted); font-size: 10.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A fresh XP total re-mounts the ring and bar, which plays a short glow. */
+@media (prefers-reduced-motion: no-preference) {
+  .player-ring-fill { animation: player-glow 0.9s ease-out; }
+  .player-xp-bar > span { animation: player-bar-glow 0.9s ease-out; }
+}
+@keyframes player-glow { 0% { filter: drop-shadow(0 0 0 transparent); } 35% { filter: drop-shadow(0 0 4px var(--accent)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
+@keyframes player-bar-glow { 0%, 100% { box-shadow: none; } 35% { box-shadow: 0 0 8px var(--accent); } }
+@keyframes player-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+.sidebar-collapsed .sidebar-player { padding: 6px; }

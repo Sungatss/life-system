@@ -1,4 +1,5 @@
 import { Calendar, CalendarDays, Flame, FolderKanban, GraduationCap, Inbox, ListTodo, PanelLeftClose, PanelLeftOpen, Settings, Target, Wallet } from 'lucide-react';
+import PlayerCard from './PlayerCard';
 
 // Pages used every day come first; longer-horizon planning sits in its own group.
 const groups = [
@@ -72,10 +73,7 @@ export default function Sidebar({ activeTab, expanded, hiddenPages, onNavigate, 
         <button type="button" className={`sidebar-link${activeTab === 'settings' ? ' active' : ''}`} onClick={() => onNavigate('settings')} aria-label="Settings" aria-current={activeTab === 'settings' ? 'page' : undefined} title="Settings" id="nav-settings-btn">
           <Settings size={19} aria-hidden="true" /><span className="sidebar-label">Settings</span>
         </button>
-        <button type="button" className={`sidebar-link sidebar-profile${activeTab === 'profile' ? ' active' : ''}`} onClick={() => onNavigate('profile')} aria-label="Profile" aria-current={activeTab === 'profile' ? 'page' : undefined} title="Profile" id="nav-profile-btn">
-          <img src="/profile-avatar.png" alt="" width="30" height="30" />
-          <span className="sidebar-label sidebar-profile-label">Your profile<span>Progress & weekly review</span></span>
-        </button>
+        <PlayerCard active={activeTab === 'profile'} onNavigate={() => onNavigate('profile')} />
       </nav>
     </aside>
   );

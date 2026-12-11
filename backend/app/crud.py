@@ -412,20 +412,22 @@ def get_contributions_history(
 
     # Query habits in range
     active_habits_count = db.query(models.Habit).filter(models.Habit.active == True).count()
-    habit_logs = db.query(models.HabitLog).filter(
+    habit_logs = db.query(models.HabitLog.date, models.Habit.name).join(models.Habit).filter(
         models.HabitLog.date >= start_str,
         models.HabitLog.date <= end_str,
         models.HabitLog.completed == True
     ).all()
     habits_map = {}
-    for log in habit_logs:
-        habits_map[log.date] = habits_map.get(log.date, 0) + 1
+    habit_names = {}
+    for log_date, habit_name in habit_logs:
+        habits_map[log_date] = habits_map.get(log_date, 0) + 1
+        habit_names.setdefault(log_date, []).append(habit_name)
 
     # Only completions that can land in the range, bucketed by the viewer's local
     # date so the heatmap agrees with XP and streaks.
     range_start, _ = local_day_utc_bounds(start_date, timezone)
     _, range_end = local_day_utc_bounds(end_date, timezone)
-    completions = db.query(models.Task.completed_at, models.Task.due_date).filter(
+    completions = db.query(models.Task.completed_at, models.Task.due_date, models.Task.title).filter(
         models.Task.completed == True,
         or_(
             and_(models.Task.completed_at >= range_start, models.Task.completed_at < range_end),
@@ -434,10 +436,12 @@ def get_contributions_history(
         ),
     ).all()
     tasks_map = {}
-    for completed_at, due_date in completions:
+    task_titles = {}
+    for completed_at, due_date, title in completions:
         t_date = as_utc(completed_at).astimezone(timezone).date().isoformat() if completed_at else due_date
         if t_date and start_str <= t_date <= end_str:
             tasks_map[t_date] = tasks_map.get(t_date, 0) + 1
+            task_titles.setdefault(t_date, []).append(title)
 
     # Assemble day-by-day sequence
     day_list = []
@@ -458,7 +462,9 @@ def get_contributions_history(
                 date=d_str,
                 habits_completed=h_completed,
                 total_habits=active_habits_count,
-                tasks_completed=t_completed
+                tasks_completed=t_completed,
+                task_titles=task_titles.get(d_str, [])[:6],
+                habit_names=sorted(habit_names.get(d_str, []))[:6],
             )
         )
         curr += datetime.timedelta(days=1)

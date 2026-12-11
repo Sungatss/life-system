@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import TodayPage from './pages/TodayPage';
 import ProgressCard from './components/ProgressCard';
 import RewardFeedback from './components/RewardFeedback';
+import { AchievementToast } from './components/Achievements';
 import LoginScreen from './components/LoginScreen';
 import CatPet from './components/CatPet';
 import AsciiBackground from './components/AsciiBackground';
@@ -263,6 +264,7 @@ export default function App() {
 
       {showCat && <CatPet activeTab={activeTab} paused={mobileSidebarOpen} sidebarExpanded={sidebarExpanded} />}
       <RewardFeedback soundEnabled={soundEnabled} />
+      <AchievementToast soundEnabled={soundEnabled} />
     </div>
     </>
   );

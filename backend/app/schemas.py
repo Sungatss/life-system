@@ -306,6 +306,7 @@ class ProgressResponse(BaseModel):
     today_xp: int
     daily_goal: int
     streak: int
+    best_streak: int = 0
     level: int
     xp_to_next_level: int
 
@@ -318,11 +319,30 @@ class TodayOverview(BaseModel):
 
 
 # GitHub-style Contribution Tracker Schemas
+class Achievement(BaseModel):
+    id: str
+    title: str
+    description: str
+    icon: str
+    tier: Literal["bronze", "silver", "gold"]
+    progress: int
+    target: int
+    unlocked: bool
+
+
+class AchievementsResponse(BaseModel):
+    achievements: List[Achievement]
+    unlocked: int
+    total: int
+
+
 class ContributionDay(BaseModel):
     date: str
     habits_completed: int = 0
     total_habits: int = 0
     tasks_completed: int = 0
+    task_titles: List[str] = []
+    habit_names: List[str] = []
 
 
 class ContributionsResponse(BaseModel):

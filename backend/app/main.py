@@ -13,7 +13,7 @@ from starlette.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
-from . import models, schemas, crud, migrations, progress, auth, finance, reminders
+from . import models, schemas, crud, migrations, progress, achievements, auth, finance, reminders
 from .database import engine, get_db, Base
 
 
@@ -182,6 +182,11 @@ def parse_timezone(timezone: str) -> ZoneInfo:
         return ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError):
         raise HTTPException(status_code=400, detail="Unknown timezone") from None
+
+
+@app.get("/api/achievements", response_model=schemas.AchievementsResponse)
+def get_achievements(timezone: str = Query("UTC", max_length=64), db: Session = Depends(get_db)):
+    return achievements.get_achievements(db, parse_timezone(timezone))
 
 
 @app.get("/api/progress", response_model=schemas.ProgressResponse)
