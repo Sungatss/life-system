@@ -11,9 +11,10 @@
   --font-display: 'Shippori Mincho', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'Liberation Serif', Georgia, serif;
 
   --bg-primary: #0a0c22;
-  --bg-sidebar: rgb(12 14 38 / 0.72);
-  --bg-surface: rgb(22 25 60 / 0.7);
-  --bg-surface-hover: rgb(34 37 80 / 0.78);
+  /* Nearly opaque: text must stay readable even where backdrop blur is unsupported or off. */
+  --bg-sidebar: rgb(11 13 36 / 0.9);
+  --bg-surface: rgb(19 22 54 / 0.9);
+  --bg-surface-hover: rgb(30 34 74 / 0.93);
   --bg-subtle: rgb(255 255 255 / 0.07);
   --bg-elevated: #1b1e48;
   --input-bg: rgb(10 12 32 / 0.55);
@@ -204,8 +205,9 @@
 }
 :root[data-theme='yozakura'] :is(.progress-slim, .project-card, .goal-card) { background: var(--bg-surface); border-color: var(--border-subtle); }
 :root[data-theme='yozakura'] .app-header { background: transparent; }
-:root[data-theme='yozakura'] .item-panel { background: rgb(20 23 56 / 0.88); }
-:root[data-theme='yozakura'] .modal-content { background: rgb(24 27 64 / 0.9); }
+:root[data-theme='yozakura'] .item-panel { background: rgb(20 23 56 / 0.96); }
+:root[data-theme='yozakura'] .reorganized-banner { background: rgb(40 28 74 / 0.94); }
+:root[data-theme='yozakura'] .modal-content { background: rgb(24 27 64 / 0.96); }
 :root[data-theme='yozakura'] ::selection { color: #1a0d1c; background: #f7b6cf; }
 :root[data-theme='yozakura'] * { scrollbar-color: rgb(244 154 193 / 0.35) transparent; }
 
@@ -235,7 +237,8 @@
 :root[data-theme='yozakura'] .cockpit-weekday { color: var(--secondary-accent); letter-spacing: 0.2em; text-transform: uppercase; font-size: 11.5px; font-weight: 600; }
 
 /* Brand with a vermilion hanko seal. */
-:root[data-theme='yozakura'] .sidebar-top .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); }
+/* No display here: the collapsed sidebar hides the brand. */
+:root[data-theme='yozakura'] .sidebar-top .brand { align-items: center; gap: 10px; font-family: var(--font-display); }
 :root[data-theme='yozakura'] .sidebar-top .brand::before {
   content: '桜';
   display: grid;
@@ -280,7 +283,7 @@
   border-radius: var(--radius-lg);
   background:
     url('/art/yozakura-header.svg') right center / auto 100% no-repeat,
-    linear-gradient(110deg, rgb(22 25 60 / 0.82) 35%, rgb(40 30 80 / 0.55));
+    linear-gradient(110deg, rgb(19 22 54 / 0.92) 35%, rgb(36 28 74 / 0.86));
   box-shadow: var(--shadow-subtle);
   overflow: hidden;
 }
@@ -342,7 +345,7 @@
 @keyframes yz-page-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 
 @media (max-width: 900px) {
-  :root[data-theme='yozakura'] .app-sidebar { background: rgb(12 14 38 / 0.86); }
+  :root[data-theme='yozakura'] .app-sidebar { background: rgb(11 13 36 / 0.96); }
   .yz-landscape { height: 42vh; }
   .yz-petals span:nth-child(n + 13) { display: none; }
 }
