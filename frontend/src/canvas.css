@@ -1,0 +1,358 @@
+/*
+ * Canvas: an editorial design-studio theme.
+ * A white artboard with black ink, serif headlines, monospace labels and flat colour blocks
+ * (yellow, green, blue, pink). Design-tool details: a pixel ruler with a live clock, selection
+ * handles on cards, and a cyan selection outline on hover.
+ * Uses the Premium shell (see premium-themes.css) for layout.
+ * The pause setting and reduced-motion preference stop the ambient motion.
+ */
+
+:root[data-theme='canvas'] {
+  color-scheme: light;
+  --font-app: 'Onest', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Geist Serif', 'Liberation Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --cv-ink: #111212;
+  --cv-yellow: #ecb22e;
+  --cv-green: #2eb67d;
+  --cv-blue: #36c5f0;
+  --cv-pink: #e01e5a;
+  --cv-yellow-soft: #f5dda1;
+  --cv-green-soft: #a1dfc5;
+  --cv-blue-soft: #a4e5f8;
+  --cv-pink-soft: #fabed1;
+  --cv-handle: #c6c6c7;
+
+  --bg-primary: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7f7f7;
+  --bg-subtle: #ededed;
+  --bg-elevated: #ffffff;
+  --input-bg: #ffffff;
+  --nav-hover: #f1f1f1;
+  --nav-active: var(--cv-ink);
+
+  --border-subtle: #e2e2e2;
+  --border-input: #c6c6c7;
+  --border-strong: #aaabab;
+
+  --text-primary: #111212;
+  --text-secondary: #454747;
+  --text-muted: #6b6e6e;
+
+  --accent: #111212;
+  --accent-text: #111212;
+  --accent-subtle: #f5dda1;
+  --accent-border: #111212;
+  --secondary-accent: var(--cv-blue);
+  --focus: #1aa9d6;
+  --focus-soft: rgb(54 197 240 / 0.28);
+
+  --action-bg: #111212;
+  --action-hover: #2b2d2d;
+  --action-border: #111212;
+  --action-text: #ffffff;
+  --progress: linear-gradient(90deg, var(--cv-yellow) 0 25%, var(--cv-green) 25% 50%, var(--cv-blue) 50% 75%, var(--cv-pink) 75%);
+
+  --success: #1d8a5c;
+  --success-subtle: #e3f5ec;
+  --warning: #8a5a00;
+  --warning-subtle: #fbf0d4;
+  --danger: #c4154c;
+  --danger-subtle: #fde7ee;
+
+  --heatmap-1: #e6f6ee;
+  --heatmap-2: #a1dfc5;
+  --heatmap-3: #5cc79a;
+  --heatmap-4: #1d8a5c;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-subtle: none;
+  --shadow-floating: 0 18px 40px rgb(17 18 18 / 0.12), 0 0 0 1px rgb(17 18 18 / 0.08);
+  --scrim: rgb(17 18 18 / 0.28);
+}
+
+:root[data-theme='canvas'] body { background: #ffffff; }
+:root[data-theme='canvas'] ::selection { color: var(--cv-ink); background: var(--cv-blue-soft); }
+
+/* ---- The ruler along the bottom of the artboard ---- */
+.cv-ruler {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: 30px;
+  overflow: hidden;
+  border-top: 1px solid var(--border-subtle);
+  background: rgb(255 255 255 / 0.96);
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-mono);
+}
+/* Start the ruler at the sidebar's edge so it never covers navigation. */
+:root:has(.app-shell.sidebar-expanded) .cv-ruler { left: var(--sidebar-width, 280px); }
+:root:has(.app-shell.sidebar-collapsed) .cv-ruler { left: var(--sidebar-collapsed-width, 76px); }
+:root:has(.item-panel-layer, .modal-overlay, .mobile-sidebar-open) .cv-ruler { display: none; }
+
+.cv-ruler-ticks {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #aaabab 1px, transparent 1px) 0 0 / 100px 12px repeat-x,
+    linear-gradient(90deg, #c6c6c7 1px, transparent 1px) 0 0 / 50px 8px repeat-x,
+    linear-gradient(90deg, #dcdcdc 1px, transparent 1px) 0 0 / 10px 5px repeat-x;
+}
+.cv-ruler-ticks span { position: absolute; top: 12px; transform: translateX(3px); color: #aaabab; font-size: 9.5px; line-height: 1; }
+
+.cv-ruler-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--cv-blue);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.cv-ruler-marker.is-visible { opacity: 1; }
+.cv-ruler-marker::after {
+  content: attr(data-x);
+  position: absolute;
+  top: 9px;
+  left: 4px;
+  padding: 1px 4px;
+  background: var(--cv-blue);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.cv-ruler-meta { position: absolute; top: 5px; right: 12px; display: flex; gap: 6px; }
+.cv-chip { padding: 2px 7px; border-radius: 3px; background: #ededed; color: #454747; font-size: 11px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.cv-clock { background: var(--cv-ink); color: #fff; }
+
+:root[data-theme='canvas'] .app-main { padding-bottom: 64px; }
+
+/* ---- Type: serif headlines, mono labels ---- */
+:root[data-theme='canvas'] :is(.cockpit-title, .review-title, .profile-page-title, .settings-page-heading h1) {
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.4vw, 46px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  /* A highlighter stroke that sweeps in under the title. */
+  background: linear-gradient(var(--cv-yellow-soft), var(--cv-yellow-soft)) 0 88% / 100% 0.34em no-repeat;
+}
+:root[data-theme='canvas'] :is(.section-title, .reminder-heading h2, .settings-section h2, .finance-section-head h2, .calendar-month-head h2, .calendar-agenda-head h2) {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+:root[data-theme='canvas'] .modal-title { font-family: var(--font-display); font-weight: 400; font-size: 24px; }
+
+:root[data-theme='canvas'] :is(.cockpit-weekday, .sidebar-section-label, .section-badge, .task-controls-count, .item-meta, .tab-count,
+  .priority-tag, .past-date-pill, .profile-level-label, .reward-eyebrow, .cv-mono) {
+  font-family: var(--font-mono);
+}
+:root[data-theme='canvas'] .cockpit-weekday { color: var(--text-secondary); font-size: 12.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-theme='canvas'] .sidebar-section-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+:root[data-theme='canvas'] .section-badge { border: 0; border-radius: 3px; background: var(--cv-ink); color: #fff; font-size: 11.5px; }
+:root[data-theme='canvas'] .priority-tag { border-radius: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+:root[data-theme='canvas'] .priority-high { background: var(--cv-pink); color: #fff; }
+
+/* Section icons sit in flat colour blocks, cycling through the palette. */
+:root[data-theme='canvas'] .section-title-wrap > svg {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 4px;
+  background: var(--cv-yellow);
+  color: var(--cv-ink);
+}
+:root[data-theme='canvas'] :nth-child(4n + 2 of .cockpit-section) .section-title-wrap > svg { background: var(--cv-green); }
+:root[data-theme='canvas'] :nth-child(4n + 3 of .cockpit-section) .section-title-wrap > svg { background: var(--cv-blue); }
+:root[data-theme='canvas'] :nth-child(4n of .cockpit-section) .section-title-wrap > svg { background: var(--cv-pink); color: #fff; }
+
+/* ---- Sidebar ---- */
+:root[data-theme='canvas'] .app-sidebar { border-right-color: var(--border-subtle); }
+/* Brand: a four-colour block. No display here, so the collapsed sidebar can hide it. */
+:root[data-theme='canvas'] .sidebar-top .brand { align-items: center; gap: 10px; font-family: var(--font-display); font-size: 21px; font-weight: 400; letter-spacing: -0.02em; }
+:root[data-theme='canvas'] .sidebar-top .brand::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 4px;
+  background: conic-gradient(var(--cv-blue) 0 25%, var(--cv-pink) 0 50%, var(--cv-green) 0 75%, var(--cv-yellow) 0);
+  transition: transform 300ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+:root[data-theme='canvas'] .sidebar-top .brand:hover::before { transform: rotate(90deg); }
+@media (min-width: 901px) {
+  :root[data-theme='canvas'] .sidebar-collapsed .sidebar-top .brand::before { display: none; }
+}
+
+:root[data-theme='canvas'] .sidebar-link { border-radius: 8px; }
+:root[data-theme='canvas'] .sidebar-link.active { border-color: var(--cv-ink); background: var(--cv-ink); color: #fff; box-shadow: none; }
+:root[data-theme='canvas'] .sidebar-link.active svg { color: #fff; }
+:root[data-theme='canvas'] .sidebar-toggle.icon-btn { border-color: var(--cv-ink); border-radius: 4px; color: var(--cv-ink); }
+
+/* ---- Artboards: cards with selection handles on their top corners ---- */
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero, .login-card) {
+  position: relative;
+  border-color: var(--border-subtle);
+  border-radius: 0;
+  overflow: visible;
+}
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero, .login-card)::before,
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero, .login-card)::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--cv-handle);
+  background: #fff;
+  pointer-events: none;
+  transition: border-color 160ms ease;
+}
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero, .login-card)::before { left: -5px; }
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero, .login-card)::after { right: -5px; }
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero):focus-within::before,
+:root[data-theme='canvas'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section, .progress-card, .profile-hero):focus-within::after { border-color: var(--cv-blue); }
+
+:root[data-theme='canvas'] :is(.project-card, .goal-card, .progress-slim, .project-rail, .finance-panel, .weekly-kpi-card) { border-radius: 0; border-color: var(--border-subtle); }
+:root[data-theme='canvas'] :is(.task-card, .habit-card, .today-event-card, .today-event-form, .preview-block, .empty-state) { border-radius: 0; }
+:root[data-theme='canvas'] .today-event-card { border-left: 4px solid var(--cv-blue); }
+:root[data-theme='canvas'] .today-event-card.is-deadline { border-left-color: var(--cv-pink); }
+:root[data-theme='canvas'] .empty-state { border-color: var(--cv-handle); }
+:root[data-theme='canvas'] .settings-page { padding: 4px 0 0; }
+:root[data-theme='canvas'] :is(.item-panel, .modal-content) { border-radius: 0; border-color: var(--cv-ink); }
+:root[data-theme='canvas'] .reorganized-banner { border-radius: 0; border-left: 4px solid var(--cv-yellow); background: #fdf6e3; }
+
+/* Hovering a row or card selects it, like an object in a design tool:
+   a cyan outline with small square handles in the corners. */
+@media (hover: hover) {
+  :root[data-theme='canvas'] :is(.item-row-open, .task-card, .habit-card, .project-card, .goal-card):hover {
+    outline: 1px solid var(--cv-blue);
+    outline-offset: -1px;
+    background:
+      linear-gradient(var(--cv-blue), var(--cv-blue)) left top / 5px 5px no-repeat,
+      linear-gradient(var(--cv-blue), var(--cv-blue)) right top / 5px 5px no-repeat,
+      linear-gradient(var(--cv-blue), var(--cv-blue)) left bottom / 5px 5px no-repeat,
+      linear-gradient(var(--cv-blue), var(--cv-blue)) right bottom / 5px 5px no-repeat,
+      #fafdfe;
+  }
+}
+
+/* ---- Today's header: the title on the left, colour tiles pinned on the right ---- */
+:root[data-theme='canvas'] .cockpit-date-banner {
+  min-height: 150px;
+  padding-right: min(46%, 450px);
+  background: url('/art/canvas-tiles.svg') right 4px center / auto 112px no-repeat;
+}
+:root.cv-paused[data-theme='canvas'] .cockpit-date-banner { background-image: url('/art/canvas-tiles-still.svg'); }
+
+/* ---- Controls: black ink, crisp corners, mono labels ---- */
+:root[data-theme='canvas'] :is(.btn-primary, .btn-secondary, .task-input-field, .select-compact, .reflection-textarea, .task-controls-toggle) { border-radius: 4px; }
+:root[data-theme='canvas'] :is(.btn-primary, .btn-secondary, .login-card button) { font-weight: 550; }
+:root[data-theme='canvas'] :is(.btn-primary, .login-card button) { transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease; }
+:root[data-theme='canvas'] :is(.btn-primary, .login-card button):hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--cv-yellow); }
+:root[data-theme='canvas'] :is(.btn-primary, .login-card button):active:not(:disabled) { transform: none; box-shadow: none; }
+:root[data-theme='canvas'] :is(.btn-secondary, .task-controls-toggle) { border-color: var(--cv-ink); }
+:root[data-theme='canvas'] :is(.date-nav-btn, .icon-btn:not(.sidebar-toggle)) { border-radius: 4px; }
+:root[data-theme='canvas'] .btn-today-return { border-color: var(--cv-ink); border-radius: 3px; background: var(--cv-yellow); color: var(--cv-ink); }
+:root[data-theme='canvas'] .past-date-pill { border-radius: 3px; text-transform: uppercase; font-size: 11px; }
+
+:root[data-theme='canvas'] .custom-checkbox { border-radius: 3px; border-color: var(--cv-ink); }
+:root[data-theme='canvas'] .custom-checkbox.checked { background: var(--cv-ink); color: #fff; }
+:root[data-theme='canvas'] .habit-check-btn.completed { border-color: var(--cv-green); background: var(--cv-green-soft); color: var(--cv-ink); }
+
+/* Chips and tabs: flat colour blocks. */
+:root[data-theme='canvas'] :is(.kind-chip, .area-chip, .inbox-action-btn) { border-radius: 4px; }
+:root[data-theme='canvas'] .kind-chip.active { border-color: var(--cv-ink); background: var(--cv-ink); color: #fff; }
+:root[data-theme='canvas'] .area-chip.active { border-color: var(--cv-ink); background: var(--cv-yellow); color: var(--cv-ink); }
+:root[data-theme='canvas'] .items-tabs button { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+:root[data-theme='canvas'] .items-tabs button.active { border-bottom-color: var(--cv-ink); border-bottom-width: 2px; }
+:root[data-theme='canvas'] .item-kind-mark::before { border-radius: 1px; background: var(--cv-blue); }
+:root[data-theme='canvas'] .item-kind-mark.goal::before { border-color: var(--cv-pink); background: transparent; border-radius: 50%; }
+:root[data-theme='canvas'] :is(.task-view-tabs button.active, .task-kind-option.selected, .mode-btn.active, .filter-pill.active,
+  .finance-tabs button.active, .finance-filters button.active, .project-rail-item.active, .task-settings-pin.active) {
+  border-color: var(--cv-ink);
+  background: var(--cv-ink);
+  color: #fff;
+}
+:root[data-theme='canvas'] :is(.task-kind-option.selected, .task-view-tabs button.active) svg { color: #fff; }
+:root[data-theme='canvas'] .calendar-day { border-radius: 0; }
+:root[data-theme='canvas'] .calendar-day.selected { border-color: var(--cv-blue); background: #eefaff; }
+:root[data-theme='canvas'] .calendar-day.today .calendar-day-number { border-radius: 3px; background: var(--cv-yellow); color: var(--cv-ink); }
+:root[data-theme='canvas'] .settings-switch:checked { border-color: var(--cv-green); background: var(--cv-green); }
+:root[data-theme='canvas'] .settings-switch:checked::before { background: #fff; }
+
+/* Progress bars are four colour blocks, so filling one feels like painting it in. */
+:root[data-theme='canvas'] :is(.progress-goal-fill, .profile-level-bar span, .project-bar > span, .progress-mini-bar-fill, .subtask-progress-track > span) {
+  border-radius: 0;
+  background: var(--progress);
+  background-size: max(100%, 240px) 100%;
+}
+:root[data-theme='canvas'] :is(.progress-goal-track, .profile-level-bar, .project-bar, .progress-mini-bar) { border-radius: 0; background: #ededed; }
+
+/* Finishing something drops a four-colour spark. */
+:root[data-theme='canvas'] .completion-flash { animation: cv-select 700ms ease-out; }
+:root[data-theme='canvas'] .completion-flash::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  background: conic-gradient(var(--cv-yellow) 0 25%, var(--cv-green) 0 50%, var(--cv-blue) 0 75%, var(--cv-pink) 0);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: cv-spark 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes cv-spark {
+  0% { opacity: 0; transform: translateY(6px) scale(0.4) rotate(0deg); }
+  30% { opacity: 1; transform: translateY(-10px) scale(1.25) rotate(90deg); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.8) rotate(200deg); }
+}
+@keyframes cv-select { 30% { background-color: #fdf3d6; } 100% { background-color: transparent; } }
+
+:root[data-theme='canvas'] * { scrollbar-color: #c6c6c7 transparent; }
+
+/* ---- Motion: pages drop onto the artboard; titles get their highlight ---- */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='canvas'] .app-main > * { animation: cv-page-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  :root[data-theme='canvas'] :is(.cockpit-title, .review-title, .profile-page-title, .settings-page-heading h1) {
+    animation: cv-highlight 700ms cubic-bezier(0.6, 0, 0.2, 1) 180ms both;
+  }
+}
+:root.cv-paused[data-theme='canvas'] :is(.cockpit-title, .review-title, .profile-page-title, .settings-page-heading h1) { animation: none; }
+@keyframes cv-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cv-highlight { from { background-size: 0% 0.34em; } to { background-size: 100% 0.34em; } }
+
+@media (max-width: 1100px) {
+  :root[data-theme='canvas'] .cockpit-date-banner { background-size: auto 88px; padding-right: min(46%, 350px); }
+}
+@media (max-width: 900px) {
+  .cv-ruler { left: 0 !important; }
+}
+@media (max-width: 640px) {
+  :root[data-theme='canvas'] .cockpit-date-banner {
+    min-height: 0;
+    padding: 0 0 96px;
+    background-position: left bottom;
+    background-size: auto 78px;
+  }
+  :root[data-theme='canvas'] :is(.cockpit-title, .review-title, .profile-page-title, .settings-page-heading h1) { font-size: 34px; }
+  .cv-ruler-meta .cv-chip:first-child { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='canvas'] .cockpit-date-banner { background-image: url('/art/canvas-tiles-still.svg'); }
+  :root[data-theme='canvas'] :is(.btn-primary, .login-card button):hover:not(:disabled) { transform: none; }
+  .cv-ruler-marker { transition: none; }
+}

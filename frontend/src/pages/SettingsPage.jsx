@@ -49,7 +49,7 @@ export default function SettingsPage({ theme, onSelectTheme, font, onSelectFont,
           <label className="settings-row-copy" htmlFor="settings-font"><span className="settings-row-title">Font</span><span className="settings-row-description">Choose the typeface used throughout the app.</span></label>
           <select id="settings-font" value={font} onChange={(event) => onSelectFont(event.target.value)}>{fonts.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>
         </div>
-        <Toggle id="settings-ascii-paused" title="Pause background animation" description={['ascii-ink', 'yozakura', 'night-voyage'].includes(theme) ? 'Keep the background still. Reduced motion preferences are always respected.' : 'Applies to the animated themes: ASCII Ink, Yozakura and Night Voyage.'} checked={asciiPaused} onChange={onToggleAscii} />
+        <Toggle id="settings-ascii-paused" title="Pause background animation" description={['ascii-ink', 'yozakura', 'night-voyage', 'canvas'].includes(theme) ? 'Keep the background still. Reduced motion preferences are always respected.' : 'Applies to the animated themes: ASCII Ink, Yozakura, Night Voyage and Canvas.'} checked={asciiPaused} onChange={onToggleAscii} />
       </section>
 
       <div className="settings-section settings-reminders" id="settings-reminders"><ReminderSettings /></div>

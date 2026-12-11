@@ -1,5 +1,5 @@
 // Service Worker for Lock In
-const CACHE_NAME = 'lock-in-v18';
+const CACHE_NAME = 'lock-in-v19';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -20,7 +20,9 @@ const STATIC_ASSETS = [
   '/art/zen-sakura-header.webp',
   '/art/ascii-katana.svg',
   '/art/yozakura-header.svg',
-  '/art/voyage-map.svg'
+  '/art/voyage-map.svg',
+  '/art/canvas-tiles.svg',
+  '/art/canvas-tiles-still.svg'
 ];
 
 // Install: pre-cache core static shell

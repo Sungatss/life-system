@@ -7,6 +7,7 @@ import './ascii-ink.css'
 import './premium-themes.css'
 import './yozakura.css'
 import './night-voyage.css'
+import './canvas.css'
 import './fonts.css'
 import App from './App.jsx'
 
