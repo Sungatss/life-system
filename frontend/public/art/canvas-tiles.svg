@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="132" viewBox="0 0 510 132">
+<style>
+.ants{animation:ants 1.2s linear infinite}
+.d{transform-box:fill-box;transform-origin:center;animation:pulse 2.6s ease-in-out infinite}
+.spin{transform-origin:192px 66px;animation:spin 14s linear infinite}
+.p{transform-box:fill-box;transform-origin:center;animation:pop 2.4s ease-in-out infinite}
+.cursor{animation:roam 6s ease-in-out infinite}
+.ring{transform-box:fill-box;transform-origin:center;animation:click 6s ease-out infinite}
+@keyframes ants{to{stroke-dashoffset:-12}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(.55)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%,100%{transform:scale(.6)}50%{transform:scale(1.15)}}
+@keyframes roam{0%,100%{transform:translate(0,0)}30%{transform:translate(34px,30px)}60%{transform:translate(8px,46px)}}
+@keyframes click{0%,28%{opacity:0;transform:scale(.3)}32%{opacity:1;transform:scale(.6)}44%,100%{opacity:0;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<!-- 1: yellow lattice under a dashed selection frame -->
+<rect x="10" y="10" width="112" height="112" fill="#ecb22e"/>
+<g fill="#111212"><path class="d" style="animation-delay:0.00s" d="M24 15L33 24L24 33L15 24Z"/><path class="d" style="animation-delay:0.18s" d="M52 15L61 24L52 33L43 24Z"/><path class="d" style="animation-delay:0.36s" d="M80 15L89 24L80 33L71 24Z"/><path class="d" style="animation-delay:0.54s" d="M108 15L117 24L108 33L99 24Z"/><path class="d" style="animation-delay:0.18s" d="M24 43L33 52L24 61L15 52Z"/><path class="d" style="animation-delay:0.36s" d="M52 43L61 52L52 61L43 52Z"/><path class="d" style="animation-delay:0.54s" d="M80 43L89 52L80 61L71 52Z"/><path class="d" style="animation-delay:0.72s" d="M108 43L117 52L108 61L99 52Z"/><path class="d" style="animation-delay:0.36s" d="M24 71L33 80L24 89L15 80Z"/><path class="d" style="animation-delay:0.54s" d="M52 71L61 80L52 89L43 80Z"/><path class="d" style="animation-delay:0.72s" d="M80 71L89 80L80 89L71 80Z"/><path class="d" style="animation-delay:0.90s" d="M108 71L117 80L108 89L99 80Z"/><path class="d" style="animation-delay:0.54s" d="M24 99L33 108L24 117L15 108Z"/><path class="d" style="animation-delay:0.72s" d="M52 99L61 108L52 117L43 108Z"/><path class="d" style="animation-delay:0.90s" d="M80 99L89 108L80 117L71 108Z"/><path class="d" style="animation-delay:1.08s" d="M108 99L117 108L108 117L99 108Z"/></g>
+<rect class="ants" x="4" y="4" width="124" height="124" fill="none" stroke="#111212" stroke-width="1.5" stroke-dasharray="6 6"/>
+<g fill="#fff" stroke="#36c5f0" stroke-width="1.5"><rect x="0" y="0" width="8" height="8"/><rect x="124" y="0" width="8" height="8"/><rect x="0" y="124" width="8" height="8"/><rect x="124" y="124" width="8" height="8"/></g>
+<!-- 2: green tile with a turning starburst -->
+<rect x="136" y="10" width="112" height="112" fill="#2eb67d"/>
+<polygon class="spin" points="192.0,22.0 199.8,37.0 214.0,27.9 213.2,44.8 230.1,44.0 221.0,58.2 236.0,66.0 221.0,73.8 230.1,88.0 213.2,87.2 214.0,104.1 199.8,95.0 192.0,110.0 184.2,95.0 170.0,104.1 170.8,87.2 153.9,88.0 163.0,73.8 148.0,66.0 163.0,58.2 153.9,44.0 170.8,44.8 170.0,27.9 184.2,37.0" fill="#111212"/>
+<circle cx="192" cy="66" r="17" fill="#ecb22e"/>
+<circle cx="192" cy="66" r="6" fill="#111212"/>
+<!-- 3: blue tile with pulsing pink dots -->
+<rect x="262" y="10" width="112" height="112" fill="#36c5f0"/>
+<g fill="#e01e5a"><circle class="p" style="animation-delay:0.00s" cx="286" cy="34" r="7"/><circle class="p" style="animation-delay:0.15s" cx="318" cy="34" r="7"/><circle class="p" style="animation-delay:0.30s" cx="350" cy="34" r="7"/><circle class="p" style="animation-delay:0.45s" cx="286" cy="66" r="7"/><circle class="p" style="animation-delay:0.60s" cx="318" cy="66" r="7"/><circle class="p" style="animation-delay:0.75s" cx="350" cy="66" r="7"/><circle class="p" style="animation-delay:0.90s" cx="286" cy="98" r="7"/><circle class="p" style="animation-delay:1.05s" cx="318" cy="98" r="7"/><circle class="p" style="animation-delay:1.20s" cx="350" cy="98" r="7"/></g>
+<!-- 4: pale pink tile with a roaming cursor that clicks -->
+<rect x="388" y="10" width="112" height="112" fill="#fabed1"/>
+<path d="M388 122 A112 112 0 0 1 500 10 L500 122 Z" fill="#e01e5a"/>
+<g class="cursor">
+  <circle class="ring" cx="417" cy="37" r="12" fill="none" stroke="#111212" stroke-width="2"/>
+  <path d="M417 37 L417 63 L424 56 L430 69 L435 67 L429 54 L439 54 Z" fill="#fff" stroke="#111212" stroke-width="2" stroke-linejoin="round"/>
+</g>
+</svg>

@@ -19,6 +19,10 @@ export const themes = [
     id: 'night-voyage', label: 'Night Voyage · pirate seas, animated', background: '#05080f', accent: '#f2b33d',
     swatch: 'linear-gradient(90deg, #05080f 0 25%, #0e2742 25% 50%, #f2b33d 50% 75%, #b3302a 75%)',
   },
+  {
+    id: 'canvas', label: 'Canvas · editorial design studio, animated', background: '#ffffff', accent: '#111212',
+    swatch: 'linear-gradient(90deg, #ffffff 0 20%, #ecb22e 20% 40%, #2eb67d 40% 60%, #36c5f0 60% 80%, #e01e5a 80%)',
+  },
   { id: 'light', label: 'White with black text', background: '#ffffff', accent: '#000000' },
   { id: 'dark-gray', label: 'Dark gray with white', background: '#121212', accent: '#ffffff' },
   {
