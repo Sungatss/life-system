@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api/client';
-import QuickTaskInput from '../components/QuickTaskInput';
-import TaskControls from '../components/TaskControls';
-import TaskItem from '../components/TaskItem';
+import QuickAdd from '../components/tasks/QuickAdd';
+import ItemRow from '../components/tasks/ItemRow';
+import ItemPanel from '../components/tasks/ItemPanel';
 import TodayEvents from '../components/TodayEvents';
 import HabitItem from '../components/HabitItem';
 import ContributionGraph from '../components/ContributionGraph';
 import DateNavigator from '../components/DateNavigator';
 import { ListTodo, Flame, Plus } from 'lucide-react';
 import useLocalToday from '../hooks/useLocalToday';
-import { filterAndSortTasks, getTaskAreas } from '../utils/taskFilters';
-import useTaskViewSettings from '../hooks/useTaskViewSettings';
+import './TasksPage.css';
 
 export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
   const todayStr = useLocalToday();
@@ -25,8 +24,8 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
   const [contributions, setContributions] = useState(null);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
-  const { settings, change, reset } = useTaskViewSettings('today', 'all');
-  const { status, priorities, area, kind, sortBy, pinned, todayOnly } = settings;
+  // Opening an item loads every item, so the panel can offer projects and goals.
+  const [panel, setPanel] = useState(null); // { id, items }
 
   const loadTodayData = async () => {
     const requestId = ++requestIdRef.current;
@@ -81,31 +80,22 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
   };
 
   // Task actions
-  const handleAddTask = async (taskPayload) => {
-    const created = await api.createTask({
-      ...taskPayload,
-      due_date: taskPayload.due_date || currentDateStr,
-    });
-    setTodayData((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        tasks: [created, ...prev.tasks],
-      };
-    });
+  const replaceTask = (updated) => {
+    setTodayData((prev) => prev ? { ...prev, tasks: prev.tasks.map((t) => (t.id === updated.id ? updated : t)) } : prev);
+    setPanel((prev) => prev ? { ...prev, items: prev.items.map((item) => (item.id === updated.id ? updated : item)) } : prev);
   };
 
-  const handleToggleTask = async (taskId, newCompleted) => {
-    // Optimistic update
-    setTodayData((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, completed: newCompleted } : t)),
-      };
-    });
+  const handleCreate = async (payload) => {
+    const created = await api.createTask(payload);
+    loadTodayData();
+    return created;
+  };
+
+  const handleToggleTask = async (item, value) => {
+    const changes = item.kind === 'buy' ? { bought: value } : { completed: value };
+    setTodayData((prev) => prev ? { ...prev, tasks: prev.tasks.map((t) => (t.id === item.id ? { ...t, ...changes } : t)) } : prev);
     try {
-      await api.updateTask(taskId, { completed: newCompleted });
+      replaceTask(await api.updateTask(item.id, changes));
       refreshContributions();
       return true;
     } catch (err) {
@@ -115,31 +105,29 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
     }
   };
 
-  const handleUpdateTask = async (taskId, updateData) => {
+  const openItem = async (item) => {
+    setPanel({ id: item.id, items: [item] });
     try {
-      const updated = await api.updateTask(taskId, updateData);
-      setTodayData((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          tasks: prev.tasks.map((t) => (t.id === taskId ? updated : t)),
-        };
-      });
-      loadTodayData();
+      const items = await api.getTasks();
+      setPanel((prev) => (prev?.id === item.id ? { ...prev, items } : prev));
     } catch (err) {
-      console.error('Failed to update task:', err);
-      throw err;
+      console.error('Failed to load items:', err);
     }
   };
 
-  const handleDeleteTask = async (taskId) => {
-    try {
-      await api.deleteTask(taskId);
-      setTodayData((prev) => prev ? { ...prev, tasks: prev.tasks.filter((t) => t.id !== taskId) } : prev);
-    } catch (err) {
-      console.error('Failed to delete task:', err);
-      throw err;
-    }
+  const handleUpdateItem = async (item, changes) => {
+    const updated = await api.updateTask(item.id, changes);
+    replaceTask(updated);
+    // Kind, when and dates decide whether the item belongs on this day.
+    if (changes.kind || changes.when || 'due_date' in changes || 'completed' in changes) loadTodayData();
+    return updated;
+  };
+
+  const handleDeleteItem = async (item) => {
+    await api.deleteTask(item.id);
+    setPanel(null);
+    setTodayData((prev) => prev ? { ...prev, tasks: prev.tasks.filter((t) => t.id !== item.id) } : prev);
+    refreshContributions();
   };
 
   const [newHabitName, setNewHabitName] = useState('');
@@ -249,15 +237,11 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
     );
   }
 
-  const allTasks = hasCurrentData ? todayData.tasks : [];
-  const tasks = todayOnly
-    ? allTasks.filter((task) => task.due_date === currentDateStr)
-    : allTasks;
+  const tasks = hasCurrentData ? todayData.tasks : [];
   const events = hasCurrentData ? todayData.events || [] : [];
   const habits = hasCurrentData ? todayData.habits : [];
-  const visibleTasks = filterAndSortTasks(tasks, settings);
-  const taskAreas = getTaskAreas(tasks);
-  const hasTaskFilters = todayOnly || status !== 'all' || priorities.length > 0 || Boolean(area) || Boolean(kind);
+  const orderedTasks = [...tasks.filter((t) => !t.completed), ...tasks.filter((t) => t.completed)];
+  const panelItem = panel && (panel.items.find((item) => item.id === panel.id) || tasks.find((item) => item.id === panel.id));
 
   const completedTasksCount = tasks.filter((t) => t.completed).length;
   const completedHabitsCount = habits.filter((h) => h.completed_today).length;
@@ -301,57 +285,18 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
           </div>
         </div>
 
-        <QuickTaskInput
-          onAddTask={handleAddTask}
-          defaultDueDate={currentDateStr}
-        />
+        <QuickAdd onCreate={handleCreate} inputId="today-quick-add" />
 
-        <TaskControls
-          todayOnly={todayOnly}
-          onTodayOnlyChange={(value) => change({ todayOnly: value })}
-          todayOnlyLabel={currentDateStr === todayStr ? 'Today only' : 'Selected day only'}
-          status={status}
-          onStatusChange={(value) => change({ status: value })}
-          priorities={priorities}
-          onPrioritiesChange={(value) => change({ priorities: value })}
-          area={area}
-          onAreaChange={(value) => change({ area: value })}
-          areas={taskAreas}
-          hasUnassignedArea={tasks.some((task) => !task.category)}
-          kind={kind}
-          onKindChange={(value) => change({ kind: value })}
-          sortBy={sortBy}
-          onSortChange={(value) => change({ sortBy: value })}
-          pinned={pinned}
-          onPinnedChange={(value) => change({ pinned: value })}
-          onReset={reset}
-          visibleCount={visibleTasks.length}
-          totalCount={tasks.length}
-        />
-
-        {visibleTasks.length === 0 ? (
+        {orderedTasks.length === 0 ? (
           <div className="empty-state">
-            <p>{tasks.length ? 'No tasks match these filters.' : todayOnly ? 'No tasks due on this day.' : 'No tasks for this day.'}</p>
-            {tasks.length > 0 && hasTaskFilters && (
-              <button type="button" className="btn-secondary" onClick={reset}>Clear filters</button>
-            )}
+            <p>Nothing planned for this day. Start a line with “!” to add a task for today.</p>
           </div>
         ) : (
-          <div className="task-list">
-            {visibleTasks.map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                onToggle={handleToggleTask}
-                onDelete={handleDeleteTask}
-                onUpdate={handleUpdateTask}
-                onSubtasksChange={(updated) => setTodayData((prev) => prev ? {
-                  ...prev,
-                  tasks: prev.tasks.map((item) => item.id === updated.id ? updated : item),
-                } : prev)}
-              />
+          <ul className="item-list">
+            {orderedTasks.map((task) => (
+              <ItemRow key={task.id} item={task} today={todayStr} onToggle={handleToggleTask} onOpen={openItem} />
             ))}
-          </div>
+          </ul>
         )}
       </section>
 
@@ -420,6 +365,11 @@ export default function TodayPage({ onNavigateToTasks, onNavigateToHabits }) {
           </div>
         )}
       </section>
+
+      {panelItem && (
+        <ItemPanel key={panelItem.id} item={panelItem} items={panel.items} onUpdate={handleUpdateItem}
+          onDelete={handleDeleteItem} onReplace={replaceTask} onClose={() => setPanel(null)} />
+      )}
 
       {/* Task and habit activity */}
       {contributions && (

@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.app import crud, main, models, progress, schemas
+from backend.app import crud, items, main, models, progress, schemas
 from backend.app.database import Base
 
 UTC = datetime.timezone.utc
@@ -78,15 +78,15 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual((result.date, result.today_xp), ('2026-10-10', 10))
 
     def test_undo_repeated_completion_and_delete_do_not_inflate_xp(self):
-        task = crud.create_task(self.db, schemas.TaskCreate(title='Task', completed=True))
+        task = items.create_item(self.db, schemas.TaskCreate(title='Task', kind='task', area='work', completed=True))
         first = progress.get_progress(self.db, ZoneInfo('UTC'))
-        crud.update_task(self.db, task.id, schemas.TaskUpdate(completed=True))
+        items.update_item(self.db, task, schemas.TaskUpdate(completed=True))
         self.assertEqual(progress.get_progress(self.db, ZoneInfo('UTC')).total_xp, first.total_xp)
-        crud.update_task(self.db, task.id, schemas.TaskUpdate(completed=False))
+        items.update_item(self.db, task, schemas.TaskUpdate(completed=False))
         self.assertEqual(progress.get_progress(self.db, ZoneInfo('UTC')).total_xp, 0)
-        crud.update_task(self.db, task.id, schemas.TaskUpdate(completed=True))
+        items.update_item(self.db, task, schemas.TaskUpdate(completed=True))
         self.assertEqual(progress.get_progress(self.db, ZoneInfo('UTC')).total_xp, 10)
-        crud.delete_task(self.db, task.id)
+        items.delete_item(self.db, task)
         self.assertEqual(progress.get_progress(self.db, ZoneInfo('UTC')).total_xp, 0)
 
     def test_archived_habits_keep_xp_future_and_undone_logs_do_not(self):

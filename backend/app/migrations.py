@@ -1,3 +1,4 @@
+from collections import Counter
 from contextlib import contextmanager
 import datetime as dt
 import json
@@ -246,3 +247,167 @@ def seed_exam_disciplines_once(bind):
                     db.add(models.ExamDiscipline(name=name, position=position, midterm_done=midterm_done))
             db.add(models.DataMigration(name=EXAM_DISCIPLINES_SEED))
             db.commit()
+
+
+TASKS_REDESIGN_MIGRATION = "tasks_redesign_2026_12"
+TASKS_BACKUP_PREFIX = "backup_tasks_redesign_"
+TASKS_BACKUP_TABLES = ("tasks", "subtasks", "projects", "inbox_entries", "goal_areas", "goals")
+BUY_PREFIXES = ("надо купить", "купить", "buy")
+AREA_ALIASES = {
+    "work": "work", "university": "university", "uni": "university",
+    "tomorrow school": "tomorrow_school", "tomorrowschool": "tomorrow_school", "ts": "tomorrow_school",
+    "personal": "personal", "money": "money", "finance": "money",
+}
+ITEM_COLUMNS = {
+    "area": "VARCHAR(32)",
+    "when_bucket": "VARCHAR(8)",
+    "status": "VARCHAR(12)",
+    "parent_id": "INTEGER REFERENCES tasks(id) ON DELETE SET NULL",
+    "goal_id": "INTEGER REFERENCES tasks(id) ON DELETE SET NULL",
+    "price": "INTEGER",
+    "bought": "BOOLEAN NOT NULL DEFAULT FALSE",
+}
+
+
+def add_item_columns_if_missing(engine):
+    """Add the Tasks-page fields without touching the pre-redesign columns."""
+    columns = {column["name"] for column in inspect(engine).get_columns("tasks")}
+    missing = {name: ddl for name, ddl in ITEM_COLUMNS.items() if name not in columns}
+    if not missing:
+        return
+    with _transaction(engine) as connection:
+        for name, ddl in missing.items():
+            connection.execute(text(f"ALTER TABLE tasks ADD COLUMN {name} {ddl}"))
+        for name in ("area", "parent_id", "goal_id"):
+            connection.execute(text(f"CREATE INDEX IF NOT EXISTS ix_tasks_{name} ON tasks ({name})"))
+
+
+def _is_buy(title: str) -> bool:
+    lowered = title.strip().lower()
+    return any(lowered == prefix or lowered.startswith(prefix + " ") for prefix in BUY_PREFIXES)
+
+
+def _map_area(category):
+    """(new area id or None, old area name that had no match)."""
+    if not category or category.strip().lower() == "inbox":
+        return None, None
+    area = AREA_ALIASES.get(category.strip().lower())
+    return (area, None) if area else ("personal", category.strip())
+
+
+def _join_notes(*parts) -> str:
+    return "\n\n".join(part.strip() for part in parts if part and part.strip())
+
+
+def _steps_as_notes(steps) -> str:
+    return "\n".join(f"{'✓' if step.completed else '•'} {step.title}" for step in steps)
+
+
+def redesign_tasks_once(bind, today: dt.date = None):
+    """One-time move to inbox / task / project / goal / buy items.
+
+    Every source table is copied to backup_tasks_redesign_* first, in the same
+    transaction, so a failure leaves nothing half-done. Completed tasks always stay
+    tasks with their completion time, so XP history does not change. Returns the
+    count of items per kind, or None when the migration already ran.
+    """
+    today = today or dt.datetime.now(ZoneInfo("Asia/Almaty")).date()
+    with _transaction(bind) as connection:
+        with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+            if db.get(models.DataMigration, TASKS_REDESIGN_MIGRATION):
+                return None
+            existing = set(inspect(connection).get_table_names())
+            for table in TASKS_BACKUP_TABLES:
+                if table in existing and TASKS_BACKUP_PREFIX + table not in existing:
+                    connection.execute(text(f"CREATE TABLE {TASKS_BACKUP_PREFIX}{table} AS SELECT * FROM {table}"))
+
+            counts = Counter()
+            old_tasks = db.query(models.Task).order_by(models.Task.id).all()
+
+            # Goals first, so projects can link to a goal with the same name.
+            goal_by_name = {}
+            for goal in db.query(models.Goal).order_by(models.Goal.id).all():
+                item = models.Task(kind="goal", title=goal.name, status="someday",
+                                   description=_join_notes(f"Area: {goal.area.name}" if goal.area else "", goal.plan),
+                                   created_at=goal.created_at)
+                db.add(item)
+                db.flush()
+                goal_by_name.setdefault(goal.name.strip().lower(), item.id)
+                counts["goal"] += 1
+
+            project_map = {}
+            for project in db.query(models.Project).order_by(models.Project.id).all():
+                item = models.Task(kind="project", title=project.name, description=project.plan or "", area="personal",
+                                   status="active", goal_id=goal_by_name.get(project.name.strip().lower()),
+                                   created_at=project.created_at)
+                db.add(item)
+                db.flush()
+                project_map[project.id] = item.id
+                counts["project"] += 1
+
+            for task in old_tasks:
+                area, unmatched = _map_area(task.category)
+                former = f"Former area: {unmatched}" if unmatched else ""
+                parent = project_map.get(task.project_id)
+                if task.completed:
+                    task.kind, task.area, task.when_bucket, task.parent_id = "task", area, "later", parent
+                    task.description = _join_notes(former, task.description)
+                elif _is_buy(task.title):
+                    task.kind = "buy"
+                    task.description = _join_notes(task.description, _steps_as_notes(task.subtasks),
+                                                   f"Due {task.due_date}" if task.due_date else "")
+                    task.subtasks = []
+                    task.due_date = None
+                elif area is None:
+                    task.kind = "inbox"
+                    task.description = _join_notes(task.description, _steps_as_notes(task.subtasks),
+                                                   f"Due {task.due_date}" if task.due_date else "")
+                    task.subtasks = []
+                    task.due_date = None
+                elif task.kind == "long_term":
+                    task.kind, task.area, task.status = "project", area, "active"
+                    task.description = _join_notes(former, task.description,
+                                                   f"Due {task.due_date}" if task.due_date else "")
+                    task.due_date = None
+                    # Its steps become its tasks. Finished steps have no completion time, so they add no XP.
+                    for step in task.subtasks:
+                        db.add(models.Task(kind="task", title=step.title, area=area, when_bucket="later",
+                                           completed=step.completed, completed_at=None, parent=task,
+                                           created_at=step.created_at))
+                        counts["task"] += 1
+                    task.subtasks = []
+                else:
+                    task.kind, task.area, task.parent_id = "task", area, parent
+                    task.description = _join_notes(former, task.description)
+                    task.when_bucket = ("today" if task.due_date and task.due_date <= today.isoformat()
+                                        else "week" if task.priority == "high" else "later")
+                counts[task.kind] += 1
+
+            for entry in db.query(models.InboxEntry).order_by(models.InboxEntry.id).all():
+                first, _, rest = entry.content.strip().partition("\n")
+                title = first.strip()[:255] or "Untitled"
+                notes = _join_notes(first.strip() if len(first.strip()) > 255 else "", rest)
+                db.add(models.Task(kind="inbox", title=title, description=notes, created_at=entry.created_at))
+                counts["inbox"] += 1
+
+            db.add(models.DataMigration(name=TASKS_REDESIGN_MIGRATION))
+            db.commit()
+            return dict(counts)
+
+
+def restore_tasks_backup(bind):
+    """Put tasks and steps back exactly as they were before the redesign.
+
+    Items created after the migration are removed. Run it with the previous app
+    version deployed, otherwise the next start migrates again.
+    """
+    with _transaction(bind) as connection:
+        tables = set(inspect(connection).get_table_names())
+        if TASKS_BACKUP_PREFIX + "tasks" not in tables:
+            raise RuntimeError("No tasks backup found")
+        connection.execute(text("DELETE FROM subtasks"))
+        connection.execute(text("DELETE FROM tasks"))
+        for table in ("tasks", "subtasks"):
+            columns = ", ".join(column["name"] for column in inspect(connection).get_columns(TASKS_BACKUP_PREFIX + table))
+            connection.execute(text(f"INSERT INTO {table} ({columns}) SELECT {columns} FROM {TASKS_BACKUP_PREFIX}{table}"))
+        connection.execute(text("DELETE FROM data_migrations WHERE name = :name"), {"name": TASKS_REDESIGN_MIGRATION})

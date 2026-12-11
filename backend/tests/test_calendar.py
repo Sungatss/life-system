@@ -23,10 +23,10 @@ class CalendarTests(unittest.TestCase):
         self.engine.dispose()
 
     def test_events_deadlines_and_existing_task_due_dates(self):
-        project = models.Project(name="Exam prep", plan="")
+        project = models.Task(kind="project", title="Exam prep", area="university", status="active")
         self.db.add(project)
         self.db.flush()
-        self.db.add(models.Task(title="Revise chapter", due_date="2026-10-20", project_id=project.id))
+        self.db.add(models.Task(title="Revise chapter", area="university", due_date="2026-10-20", parent_id=project.id))
         self.db.commit()
 
         event = main.create_calendar_event(schemas.CalendarEventInput(
@@ -54,7 +54,7 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual([item.title for item in main.get_today_overview(dt.date.fromisoformat("2026-10-21"), self.db, "UTC").events], ["Focus later"])
         main.delete_calendar_event(deadline.id, self.db)
         self.assertIsNone(self.db.get(models.CalendarEvent, deadline.id))
-        self.assertEqual(self.db.query(models.Task).one().due_date, "2026-10-20")
+        self.assertEqual(self.db.query(models.Task).filter_by(kind="task").one().due_date, "2026-10-20")
 
     def test_invalid_times_and_large_range_are_rejected(self):
         invalid = [

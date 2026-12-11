@@ -115,7 +115,8 @@ def remove_subscription(payload: UnsubscribeInput, db: Session = Depends(get_db)
 
 def pending_counts(db: Session, day: str):
     tasks = db.query(models.Task).filter(
-        models.Task.completed.is_(False), models.Task.due_date.isnot(None), models.Task.due_date <= day,
+        models.Task.completed.is_(False), models.Task.kind.in_(models.XP_KINDS),
+        models.Task.due_date.isnot(None), models.Task.due_date <= day,
     ).count()
     done = select(models.HabitLog.habit_id).where(
         models.HabitLog.date == day, models.HabitLog.completed.is_(True),

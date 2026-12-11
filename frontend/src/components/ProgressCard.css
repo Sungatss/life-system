@@ -57,7 +57,27 @@
 .progress-rules[open] { width: 100%; }
 .progress-rules p { color: var(--text-secondary); line-height: 1.65; margin-top: 7px; max-width: 75ch; }
 .progress-card-placeholder { min-height: 146px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: 13px; }
+/* Slim row on the Tasks page */
+.progress-slim {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  font-size: 12.5px;
+}
+.progress-slim .progress-goal-bar { height: 6px; }
+.progress-slim .progress-goal-value { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+.progress-slim.complete .progress-goal-value { color: var(--success); }
+.progress-slim-placeholder { opacity: .5; }
 @media (max-width: 760px) {
+  .progress-slim { flex-wrap: wrap; gap: 8px 14px; }
+  .progress-slim .progress-goal-bar { flex-basis: 100%; order: 3; }
+
   .progress-card { padding: 16px 16px 10px; }
   .progress-card-top { align-items: stretch; flex-direction: column; gap: 12px; }
   .progress-card-stats { justify-content: space-between; gap: 10px; }

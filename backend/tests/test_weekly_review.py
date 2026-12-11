@@ -23,20 +23,20 @@ class WeeklyReviewTests(unittest.TestCase):
 
     def test_current_week_statistics_and_saved_reflection(self):
         utc = dt.timezone.utc
-        first = models.Project(name="First", plan="")
-        second = models.Project(name="Second", plan="")
+        first = models.Task(kind="project", title="First", area="personal", status="active")
+        second = models.Task(kind="project", title="Second", area="personal", status="active")
         self.db.add_all([first, second])
         self.db.flush()
         self.db.add_all([
             models.Task(title="Done on time", due_date="2026-10-13", completed=True,
-                        completed_at=dt.datetime(2026, 10, 13, 10, tzinfo=utc), project_id=first.id),
-            models.Task(title="Still planned", due_date="2026-10-14", completed=False, project_id=second.id),
+                        completed_at=dt.datetime(2026, 10, 13, 10, tzinfo=utc), parent_id=first.id),
+            models.Task(title="Still planned", due_date="2026-10-14", completed=False, parent_id=second.id),
             models.Task(title="Finished next week", due_date="2026-10-18", completed=True,
-                        completed_at=dt.datetime(2026, 10, 20, 10, tzinfo=utc), project_id=second.id),
+                        completed_at=dt.datetime(2026, 10, 20, 10, tzinfo=utc), parent_id=second.id),
             models.Task(title="Finished early", due_date="2026-10-15", completed=True,
-                        completed_at=dt.datetime(2026, 10, 11, 10, tzinfo=utc), project_id=first.id),
+                        completed_at=dt.datetime(2026, 10, 11, 10, tzinfo=utc), parent_id=first.id),
             models.Task(title="Unplanned but finished", completed=True,
-                        completed_at=dt.datetime(2026, 10, 14, 10, tzinfo=utc), project_id=second.id),
+                        completed_at=dt.datetime(2026, 10, 14, 10, tzinfo=utc), parent_id=second.id),
         ])
         active = models.Habit(name="Active", active=True, created_at=dt.datetime(2026, 10, 13, 8, tzinfo=utc))
         active.logs = [models.HabitLog(date=day, completed=True) for day in ("2026-10-13", "2026-10-14", "2026-10-16")]

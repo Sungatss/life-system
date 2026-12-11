@@ -3,7 +3,7 @@ import { Check, Flame, Sprout, Zap } from 'lucide-react';
 import { api, PROGRESS_CHANGED } from '../api/client';
 import './ProgressCard.css';
 
-export default function ProgressCard() {
+export default function ProgressCard({ slim = false }) {
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(false);
   const retryRef = useRef(null);
@@ -39,6 +39,8 @@ export default function ProgressCard() {
     };
   }, []);
 
+  if (error && slim) return null;
+  if (!progress && slim) return <div className="progress-slim progress-slim-placeholder" aria-hidden="true" />;
   if (error) return (
     <section className="progress-card progress-card-placeholder" aria-label="Your progress">
       <span>Progress is temporarily unavailable.</span>
@@ -53,6 +55,17 @@ export default function ProgressCard() {
 
   const goalMet = progress.today_xp >= progress.daily_goal;
   const goalPercent = Math.min(100, (progress.today_xp / progress.daily_goal) * 100);
+
+  if (slim) return (
+    <section className={`progress-slim${goalMet ? ' complete' : ''}`} aria-label="Your progress">
+      <span className={`progress-streak${progress.streak ? ' is-active' : ''}`}><Flame size={15} aria-hidden="true" /><strong>{progress.streak}</strong> day streak</span>
+      <span className="progress-level"><Zap size={14} aria-hidden="true" /> Level {progress.level}</span>
+      <div className="progress-goal-bar" role="progressbar" aria-label="Today's XP goal" aria-valuemin={0} aria-valuemax={progress.daily_goal} aria-valuenow={Math.min(progress.today_xp, progress.daily_goal)}>
+        <span className="progress-goal-fill" style={{ width: `${goalPercent}%` }} />
+      </div>
+      <span className="progress-goal-value">{goalMet && <Check size={13} aria-hidden="true" />}{progress.today_xp} / {progress.daily_goal} XP</span>
+    </section>
+  );
 
   return (
     <section className={`progress-card${goalMet ? ' progress-card-complete' : ''}`} aria-label="Your progress">

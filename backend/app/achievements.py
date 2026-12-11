@@ -10,7 +10,7 @@ from . import models, progress, schemas
 def _local_hours(db: Session, timezone: ZoneInfo) -> list[int]:
     hours = []
     for (completed_at,) in db.query(models.Task.completed_at).filter(
-        models.Task.completed.is_(True), models.Task.completed_at.isnot(None)
+        models.Task.completed.is_(True), models.Task.completed_at.isnot(None), models.Task.kind.in_(models.XP_KINDS)
     ):
         stamp = completed_at if completed_at.tzinfo else completed_at.replace(tzinfo=datetime.timezone.utc)
         hours.append(stamp.astimezone(timezone).hour)

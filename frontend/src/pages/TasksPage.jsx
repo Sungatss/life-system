@@ -1,221 +1,216 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CircleAlert, Search, Sparkles, X } from 'lucide-react';
 import { api } from '../api/client';
-import QuickTaskInput from '../components/QuickTaskInput';
-import TaskControls from '../components/TaskControls';
-import TaskItem from '../components/TaskItem';
-import { filterAndSortTasks, getTaskAreas } from '../utils/taskFilters';
-import { getTaskBoardColumns, getTaskListSections, getTaskSummary, searchTasks } from '../utils/taskWorkspace';
+import ProgressCard from '../components/ProgressCard';
+import QuickAdd from '../components/tasks/QuickAdd';
+import ItemRow from '../components/tasks/ItemRow';
+import ItemPanel from '../components/tasks/ItemPanel';
+import TodayTab from '../components/tasks/TodayTab';
+import InboxTab from '../components/tasks/InboxTab';
+import ProjectsTab from '../components/tasks/ProjectsTab';
+import GoalsTab from '../components/tasks/GoalsTab';
+import BuyTab from '../components/tasks/BuyTab';
+import { AreaChips } from '../components/tasks/parts';
+import { searchItems, tabCounts } from '../utils/items';
 import { getLocalDateStr } from '../utils/date';
-import useTaskViewSettings from '../hooks/useTaskViewSettings';
-import { CalendarDays, ChevronDown, CircleAlert, Columns3, List, Plus, Search, X } from 'lucide-react';
+import './TasksPage.css';
 
-export default function TasksPage({ onNavigateToCalendar, showCalendar = true }) {
-  const [tasks, setTasks] = useState([]);
-  const [view, setView] = useState(() => localStorage.getItem('life-system-tasks-view') === 'board' ? 'board' : 'list');
-  const [query, setQuery] = useState('');
-  const [collapsedSections, setCollapsedSections] = useState({});
-  const { settings, change, reset } = useTaskViewSettings('tasks', 'active');
-  const { status, priorities, area, kind, sortBy, pinned } = settings;
+const TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'inbox', label: 'Inbox' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'goals', label: 'Goals' },
+  { id: 'buy', label: 'Buy' },
+];
+const TAB_KEY = 'life-system-tasks-tab';
+const NOTICE_KEY = 'life-system-tasks-reorganized-seen';
+// Inbox, Projects and Goals also have sidebar links; the other tabs live under "Tasks".
+const SIDEBAR_TABS = new Set(['inbox', 'projects', 'goals']);
+const routeFor = (tab) => (SIDEBAR_TABS.has(tab) ? tab : 'tasks');
+const tabFor = (route) => {
+  if (SIDEBAR_TABS.has(route)) return route;
+  const saved = localStorage.getItem(TAB_KEY);
+  return saved === 'buy' || saved === 'today' ? saved : 'today';
+};
+
+export default function TasksPage({ route = 'tasks', onRouteChange = () => {} }) {
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const requestIdRef = useRef(0);
+  const [loadError, setLoadError] = useState('');
+  const [tab, setTab] = useState(() => tabFor(route));
+  const [area, setArea] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [openProjectId, setOpenProjectId] = useState(null);
+  const [notice, setNotice] = useState(false);
   const searchRef = useRef(null);
   const today = getLocalDateStr();
-  const areas = getTaskAreas(tasks);
-  const visibleTasks = searchTasks(filterAndSortTasks(tasks, { status, priorities, area, kind, sortBy }), query);
-  const hasFilters = status !== 'all' || priorities.length > 0 || Boolean(area) || Boolean(kind) || Boolean(query.trim());
-  const summary = getTaskSummary(tasks, today);
-  const listSections = getTaskListSections(visibleTasks, today, sortBy);
-  const listGrouping = sortBy.startsWith('priority') ? 'priority' : sortBy.startsWith('area') ? 'area' : 'due date';
-  const boardColumns = getTaskBoardColumns(visibleTasks);
-  const completedTasks = visibleTasks.filter((task) => task.completed);
 
-  const selectView = (nextView) => {
-    setView(nextView);
-    localStorage.setItem('life-system-tasks-view', nextView);
-  };
-  const clearFilters = () => { setQuery(''); reset(); };
-  const toggleSection = (id) => setCollapsedSections((current) => ({ ...current, [id]: !current[id] }));
+  // The sidebar route decides the tab when it changes (Inbox / Projects / Goals links).
+  const [lastRoute, setLastRoute] = useState(route);
+  if (route !== lastRoute) {
+    setLastRoute(route);
+    if (routeFor(tab) !== route) setTab(tabFor(route));
+  }
 
-  const loadTasks = () => {
-    const requestId = ++requestIdRef.current;
-    api.getTasks('all')
-      .then((data) => {
-        if (requestId !== requestIdRef.current) return;
-        setTasks(data);
-        setError(null);
-      })
-      .catch((err) => {
-        if (requestId !== requestIdRef.current) return;
-        console.error('Failed to load tasks:', err);
-        setError('Could not load tasks. Check your connection and try again.');
-      })
-      .finally(() => {
-        if (requestId === requestIdRef.current) setLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    loadTasks();
-    return () => { requestIdRef.current += 1; };
+  const loadItems = useCallback(async () => {
+    try {
+      const data = await api.getTasks();
+      setItems(data);
+      setLoadError('');
+    } catch {
+      setLoadError('Could not load your items. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleAddTask = async (taskPayload) => {
-    const created = await api.createTask(taskPayload);
-    setTasks((prev) => [created, ...prev]);
+  useEffect(() => {
+    queueMicrotask(loadItems);
+    if (!localStorage.getItem(NOTICE_KEY)) {
+      api.getTasksMigrationNotice().then((data) => {
+        if (data.migrated && data.inbox_count > 0) setNotice(true);
+        else if (data.migrated) localStorage.setItem(NOTICE_KEY, '1');
+      }).catch(() => {});
+    }
+  }, [loadItems]);
+
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+
+  const selectTab = (next) => {
+    setTab(next);
+    setOpenProjectId(null);
+    localStorage.setItem(TAB_KEY, next);
+    onRouteChange(routeFor(next));
   };
 
-  const handleToggleTask = async (taskId, newCompleted) => {
+  const replace = (updated) => setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+
+  const create = async (payload) => {
+    const created = await api.createTask(payload);
+    setItems((current) => [created, ...current]);
+    return created;
+  };
+
+  const update = async (item, changes) => {
+    const updated = await api.updateTask(item.id, changes);
+    // Changing what a project or goal is can unlink other items, so reload everything.
+    if (changes.kind && (item.kind === 'project' || item.kind === 'goal')) await loadItems();
+    else if (changes.title !== undefined && (item.kind === 'project')) await loadItems();
+    else replace(updated);
+    return updated;
+  };
+
+  const toggle = async (item, value) => {
     try {
-      const updated = await api.updateTask(taskId, { completed: newCompleted });
-      setTasks((prev) => prev.map((task) => task.id === taskId ? updated : task));
+      await update(item, item.kind === 'buy' ? { bought: value } : { completed: value });
       return true;
-    } catch (err) {
-      console.error('Failed to toggle task:', err);
-      throw err;
+    } catch {
+      return false;
     }
   };
 
-  const handleUpdateTask = async (taskId, updateData) => {
-    try {
-      const updated = await api.updateTask(taskId, updateData);
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
-    } catch (err) {
-      console.error('Failed to update task:', err);
-      throw err;
+  const remove = async (item) => {
+    await api.deleteTask(item.id);
+    setSelectedId(null);
+    if (item.kind === 'project' || item.kind === 'goal') {
+      if (openProjectId === item.id) setOpenProjectId(null);
+      await loadItems();
+    } else {
+      setItems((current) => current.filter((other) => other.id !== item.id));
     }
   };
 
-  const handleDeleteTask = async (taskId) => {
-    try {
-      await api.deleteTask(taskId);
-      setTasks((prev) => prev.filter((t) => t.id !== taskId));
-    } catch (err) {
-      console.error('Failed to delete task:', err);
-      throw err;
+  const clearBought = async (bought) => {
+    for (const item of bought) {
+      try { await api.deleteTask(item.id); } catch { /* Leave it in the list; the reload shows what remains. */ }
     }
+    await loadItems();
   };
 
-  const renderTask = (task) => (
-    <TaskItem
-      key={task.id}
-      task={task}
-      compact
-      onToggle={handleToggleTask}
-      onDelete={handleDeleteTask}
-      onUpdate={handleUpdateTask}
-      onSubtasksChange={(updated) => setTasks((prev) => prev.map((item) => item.id === updated.id ? updated : item))}
-    />
-  );
+  const openProject = (id) => {
+    if (tab !== 'projects') selectTab('projects');
+    setOpenProjectId(id);
+  };
 
-  const renderSection = (section) => (
-    <section className={`task-workspace-section task-section-${section.id}`} key={section.id} aria-label={`${section.title} tasks`}>
-      <button type="button" className="task-section-heading" onClick={() => toggleSection(section.id)}
-        aria-expanded={!collapsedSections[section.id]}>
-        <span className="task-section-name">{section.title}<span className="task-section-count">{section.tasks.length}</span></span>
-        <ChevronDown size={17} className={collapsedSections[section.id] ? 'collapsed' : ''} aria-hidden="true" />
-      </button>
-      {!collapsedSections[section.id] && <div className="task-list">{section.tasks.map(renderTask)}</div>}
-    </section>
-  );
+  const counts = useMemo(() => tabCounts(items, today), [items, today]);
+  const filtered = area ? items.filter((item) => item.area === area) : items;
+  const results = searchItems(items, query);
+  const selected = items.find((item) => item.id === selectedId);
+  const rowProps = { today, onToggle: toggle, onOpen: (item) => setSelectedId(item.id), onOpenProject: openProject };
+  const showAreas = !query && (tab === 'today' || (tab === 'projects' && !openProjectId));
+
+  const dismissNotice = () => {
+    setNotice(false);
+    localStorage.setItem(NOTICE_KEY, '1');
+  };
 
   return (
     <div className="tasks-page">
-      <div className="cockpit-date-banner tasks-workspace-hero">
-        <div>
-          <h1 className="cockpit-title">Tasks</h1>
-          <p className="page-intro">Find what matters, plan the next step, and keep moving.</p>
+      <ProgressCard slim />
+
+      {notice && (
+        <div className="reorganized-banner" role="status">
+          <Sparkles size={17} aria-hidden="true" />
+          <span>Tasks reorganized — {counts.inbox} item{counts.inbox === 1 ? '' : 's'} in Inbox to sort.</span>
+          <button type="button" className="inbox-action-btn" onClick={() => { selectTab('inbox'); dismissNotice(); }}>Open Inbox</button>
+          <button type="button" className="icon-btn" aria-label="Dismiss" onClick={dismissNotice}><X size={16} /></button>
         </div>
-        <button type="button" className="btn-primary tasks-new-button" onClick={() => document.getElementById('quick-task-input')?.focus()}>
-          <Plus size={17} aria-hidden="true" /> New task
-        </button>
-      </div>
+      )}
 
-      <section className="cockpit-section tasks-workspace" aria-label="Task workspace">
-        <div className="task-workspace-topline">
-          <div className="task-view-tabs" role="group" aria-label="Task view">
-            <button type="button" className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} onClick={() => selectView('list')}><List size={16} aria-hidden="true" /> List</button>
-            <button type="button" className={view === 'board' ? 'active' : ''} aria-pressed={view === 'board'} onClick={() => selectView('board')}><Columns3 size={16} aria-hidden="true" /> Board</button>
-            {showCalendar && <button type="button" onClick={onNavigateToCalendar}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>}
-          </div>
-          <div className="task-workspace-summary" aria-label="Task summary">
-            <span><strong>{summary.open}</strong> open</span>
-            <span><strong>{summary.dueToday}</strong> today</span>
-            {summary.overdue > 0 && <span className="task-summary-overdue"><strong>{summary.overdue}</strong> overdue</span>}
-            <span><strong>{summary.completed}</strong> done</span>
-          </div>
-        </div>
+      <section className="cockpit-section items-workspace" aria-label="Tasks">
+        <QuickAdd onCreate={create} />
 
-        <div className="task-search-wrap">
-          <Search size={17} aria-hidden="true" />
-          <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tasks, steps, areas, projects…" aria-label="Search tasks" />
-          {query && <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Clear search"><X size={16} /></button>}
-        </div>
-
-        <QuickTaskInput onAddTask={handleAddTask} />
-
-        <TaskControls
-          status={status}
-          onStatusChange={(value) => change({ status: value })}
-          priorities={priorities}
-          onPrioritiesChange={(value) => change({ priorities: value })}
-          area={area}
-          onAreaChange={(value) => change({ area: value })}
-          areas={areas}
-          hasUnassignedArea={tasks.some((task) => !task.category)}
-          kind={kind}
-          onKindChange={(value) => change({ kind: value })}
-          sortBy={sortBy}
-          onSortChange={(value) => change({ sortBy: value })}
-          pinned={pinned}
-          onPinnedChange={(value) => change({ pinned: value })}
-          onReset={reset}
-          visibleCount={visibleTasks.length}
-          totalCount={tasks.length}
-        />
-
-        {error ? (
-          <div className="empty-state error-state" role="alert">
-            <CircleAlert size={24} />
-            <p>{error}</p>
-            <button type="button" className="btn-secondary" onClick={() => { setLoading(true); setError(null); loadTasks(); }}>Retry</button>
-          </div>
-        ) : loading ? (
-          <div className="empty-state">
-            <p>Loading tasks...</p>
-          </div>
-        ) : visibleTasks.length === 0 ? (
-          <div className="empty-state">
-            <p>{tasks.length ? 'No tasks match these filters.' : 'No tasks yet.'}</p>
-            {tasks.length > 0 && hasFilters && (
-              <button type="button" className="btn-secondary" onClick={clearFilters}>
-                Clear filters and search
+        <div className="items-toolbar">
+          <div className="items-tabs" role="tablist" aria-label="Views">
+            {TABS.map((option) => (
+              <button key={option.id} type="button" role="tab" aria-selected={tab === option.id && !query}
+                className={tab === option.id && !query ? 'active' : ''} onClick={() => { setQuery(''); setSearchOpen(false); selectTab(option.id); }}>
+                {option.label}<span className="tab-count">{counts[option.id]}</span>
               </button>
+            ))}
+          </div>
+          <div className={`items-search${searchOpen ? ' open' : ''}`}>
+            {searchOpen ? (
+              <>
+                <Search size={16} aria-hidden="true" />
+                <input ref={searchRef} type="search" value={query} placeholder="Search everything"
+                  aria-label="Search all items" onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Escape') { setQuery(''); setSearchOpen(false); } }} />
+                <button type="button" className="icon-btn" aria-label="Close search" onClick={() => { setQuery(''); setSearchOpen(false); }}><X size={16} /></button>
+              </>
+            ) : (
+              <button type="button" className="icon-btn" aria-label="Search" onClick={() => setSearchOpen(true)}><Search size={18} /></button>
             )}
           </div>
-        ) : (
-          view === 'list' ? (
-            <div className="task-grouped-list">
-              <p className="task-view-note">Grouped by {listGrouping}{sortBy === 'newest' ? ' · newest first within each group' : ''}</p>
-              {listSections.map(renderSection)}
-            </div>
-          ) : (
-            <div className="task-board-view">
-              <p className="task-view-note">Grouped by priority · sorted within each column</p>
-              {visibleTasks.some((task) => !task.completed) && <div className="task-board-grid">
-                {boardColumns.filter((column) => column.tasks.length > 0).map((column) => (
-                  <section key={column.id} className={`task-board-column task-board-${column.id}`} aria-label={`${column.title} tasks`}>
-                    <h2>{column.title}<span>{column.tasks.length}</span></h2>
-                    <div className="task-list">{column.tasks.map(renderTask)}</div>
-                  </section>
-                ))}
-              </div>}
-              {completedTasks.length > 0 && renderSection({ id: 'completed', title: 'Completed', tasks: completedTasks })}
-            </div>
-          )
-        )}
+        </div>
+
+        {showAreas && <AreaChips value={area} onChange={setArea} allowAll label="Filter by area" size="small" />}
+
+        {loadError ? (
+          <div className="items-empty error-state" role="alert">
+            <CircleAlert size={22} aria-hidden="true" /><p>{loadError}</p>
+            <button type="button" className="btn-secondary" onClick={() => { setLoading(true); loadItems(); }}>Retry</button>
+          </div>
+        ) : loading ? (
+          <div className="items-empty"><p>Loading…</p></div>
+        ) : query.trim() ? (
+          results.length ? <ul className="item-list">{results.map((item) => <ItemRow key={item.id} item={item} {...rowProps} showKind />)}</ul>
+            : <div className="items-empty"><p>Nothing matches “{query.trim()}”.</p></div>
+        ) : tab === 'today' ? <TodayTab items={filtered} rowProps={rowProps} />
+          : tab === 'inbox' ? <InboxTab items={items} rowProps={rowProps} onConvert={update} onDelete={remove} />
+            : tab === 'projects' ? <ProjectsTab items={items} area={area} rowProps={rowProps} onCreate={create} openProjectId={openProjectId} onOpenProject={setOpenProjectId} />
+              : tab === 'goals' ? <GoalsTab items={items} rowProps={rowProps} onUpdate={update} />
+                : <BuyTab items={items} rowProps={rowProps} onClear={clearBought} />}
       </section>
+
+      {selected && (
+        <ItemPanel key={selected.id} item={selected} items={items} onUpdate={update} onDelete={remove} onReplace={replace}
+          onClose={() => setSelectedId(null)} />
+      )}
     </div>
   );
 }

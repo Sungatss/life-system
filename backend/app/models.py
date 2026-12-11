@@ -8,7 +8,8 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
-    UniqueConstraint
+    UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import relationship
 from .database import Base
@@ -89,28 +90,49 @@ class DataMigration(Base):
     applied_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+# The five kinds of item on the Tasks page. Only tasks and projects can be completed and earn XP.
+ITEM_KINDS = ("inbox", "task", "project", "goal", "buy")
+XP_KINDS = ("task", "project")
+AREAS = ("work", "university", "tomorrow_school", "personal", "money")
+
+
 class Task(Base):
+    """One row per item on the Tasks page; `kind` says which of the five kinds it is.
+
+    `priority`, `category` and `project_id` are the pre-redesign fields. They are kept
+    unchanged so the migration can be undone; new code reads `area`, `when_bucket` and
+    `parent_id` instead.
+    """
     __tablename__ = "tasks"
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(255), nullable=False)
-    description = Column(Text, default="", nullable=False)
+    description = Column(Text, default="", nullable=False)  # notes; "why" for goals
     completed = Column(Boolean, default=False, nullable=False, index=True)
-    priority = Column(String(20), default="none", nullable=False)  # "none", "low", "medium", "high"
-    # "action": one concrete step (send a doc). "long_term": ongoing work that takes many actions (learn X).
-    kind = Column(String(16), default="action", server_default="action", nullable=False)
-    due_date = Column(String(10), nullable=True, index=True)  # Format: YYYY-MM-DD or None
-    category = Column(String(100), nullable=True)
-    project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
+    kind = Column(String(16), default="task", server_default="task", nullable=False)
+    area = Column(String(32), nullable=True, index=True)          # task and project only
+    when_bucket = Column(String(8), nullable=True)                # task: today | week | later
+    status = Column(String(12), nullable=True)                    # project: active|paused|done; goal: active|someday|done
+    due_date = Column(String(10), nullable=True, index=True)      # YYYY-MM-DD or None
+    parent_id = Column(Integer, ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True)  # a task's project
+    goal_id = Column(Integer, ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True)    # a project's goal
+    price = Column(Integer, nullable=True)                        # buy
+    bought = Column(Boolean, default=False, server_default=text("false"), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
+    # Pre-redesign fields, read only by the migration and the restore script.
+    priority = Column(String(20), default="none", nullable=False)
+    category = Column(String(100), nullable=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
+
     subtasks = relationship("Subtask", back_populates="task", cascade="all, delete-orphan", order_by="Subtask.id")
     project = relationship("Project", back_populates="tasks")
+    parent = relationship("Task", remote_side=[id], foreign_keys=[parent_id])
 
     @property
     def project_name(self):
-        return self.project.name if self.project else None
+        return self.parent.title if self.parent else None
 
 
 class CalendarEvent(Base):
