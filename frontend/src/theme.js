@@ -11,6 +11,10 @@ export const themes = [
     id: 'zen-sakura', label: 'Zen Sakura · ivory and vermilion', background: '#f7f4ed', accent: '#c34b3f',
     swatch: 'linear-gradient(90deg, #f7f4ed 0 25%, #efeae0 25% 50%, #c34b3f 50% 75%, #8c9b85 75%)',
   },
+  {
+    id: 'yozakura', label: 'Yozakura · night sakura, animated', background: '#0a0c22', accent: '#f49ac1',
+    swatch: 'linear-gradient(90deg, #0a0c22 0 25%, #2a2259 25% 50%, #f49ac1 50% 75%, #c23a52 75%)',
+  },
   { id: 'light', label: 'White with black text', background: '#ffffff', accent: '#000000' },
   { id: 'dark-gray', label: 'Dark gray with white', background: '#121212', accent: '#ffffff' },
   {
