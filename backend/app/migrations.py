@@ -65,6 +65,29 @@ def add_task_project_if_missing(engine):
             connection.execute(text("CREATE INDEX IF NOT EXISTS ix_tasks_project_id ON tasks (project_id)"))
 
 
+EXAM_SCHEDULE_COLUMNS = {
+    "exam_date": "VARCHAR(10)",
+    "start_time": "VARCHAR(5)",
+    "end_time": "VARCHAR(5)",
+    "exam_format": "VARCHAR(60) NOT NULL DEFAULT ''",
+    "examiner": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "room": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "exam_notes": "TEXT NOT NULL DEFAULT ''",
+}
+
+
+def add_exam_schedule_if_missing(engine):
+    """Add the optional exam schedule fields; existing disciplines keep their progress."""
+    if not inspect(engine).has_table("exam_disciplines"):
+        return
+    columns = {column["name"] for column in inspect(engine).get_columns("exam_disciplines")}
+    missing = {name: ddl for name, ddl in EXAM_SCHEDULE_COLUMNS.items() if name not in columns}
+    if missing:
+        with _transaction(engine) as connection:
+            for name, ddl in missing.items():
+                connection.execute(text(f"ALTER TABLE exam_disciplines ADD COLUMN {name} {ddl}"))
+
+
 def add_user_bio_if_missing(engine):
     """Preserve existing profile rows when adding the optional bio."""
     columns = {column["name"] for column in inspect(engine).get_columns("users")}

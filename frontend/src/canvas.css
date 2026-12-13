@@ -255,8 +255,9 @@
 /* ---- Today's header: the title on the left, colour tiles pinned on the right ---- */
 :root[data-theme='canvas'] .cockpit-date-banner {
   min-height: 150px;
-  padding-right: min(46%, 450px);
-  background: url('/art/canvas-tiles.svg') right 4px center / auto 112px no-repeat;
+  /* The tiles scale with the header, and text keeps clear of them. */
+  padding-right: calc(min(40%, 433px) + 24px);
+  background: url('/art/canvas-tiles.svg') right 4px center / min(40%, 433px) auto no-repeat;
 }
 :root.cv-paused[data-theme='canvas'] .cockpit-date-banner { background-image: url('/art/canvas-tiles-still.svg'); }
 
@@ -334,9 +335,6 @@
 @keyframes cv-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cv-highlight { from { background-size: 0% 0.34em; } to { background-size: 100% 0.34em; } }
 
-@media (max-width: 1100px) {
-  :root[data-theme='canvas'] .cockpit-date-banner { background-size: auto 88px; padding-right: min(46%, 350px); }
-}
 @media (max-width: 900px) {
   .cv-ruler { left: 0 !important; }
 }

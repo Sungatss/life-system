@@ -53,5 +53,49 @@ class ExamTests(unittest.TestCase):
                 call()
 
 
+    def test_schedule_details_are_saved_trimmed_and_clearable(self):
+        exam = main.create_exam_discipline(schemas.ExamDisciplineCreate(name='Web Programming'), self.db)
+        main.update_exam_discipline(exam.id, schemas.ExamDisciplineUpdate(
+            exam_date='2026-12-21', start_time='14:00', end_time='18:00', exam_format=' Essay ',
+            examiner='Ustinova Tatyana', room='705, Компьютерный класс (8)', exam_notes='Bring a laptop'), self.db)
+        with Session(self.engine) as fresh_db:
+            saved = main.read_exam_disciplines(fresh_db)[0]
+            self.assertEqual((saved.exam_date, saved.start_time, saved.end_time, saved.exam_format, saved.room),
+                             ('2026-12-21', '14:00', '18:00', 'Essay', '705, Компьютерный класс (8)'))
+            self.assertFalse(saved.exam_done)  # Details never change progress.
+
+        main.update_exam_discipline(exam.id, schemas.ExamDisciplineUpdate(end_time='', room=''), self.db)
+        with Session(self.engine) as fresh_db:
+            saved = main.read_exam_disciplines(fresh_db)[0]
+            self.assertEqual((saved.start_time, saved.end_time, saved.room, saved.examiner), ('14:00', None, '', 'Ustinova Tatyana'))
+
+    def test_schedule_rejects_bad_dates_and_times(self):
+        exam = main.create_exam_discipline(schemas.ExamDisciplineCreate(name='Pedagogy'), self.db)
+        for bad in ({'exam_date': '2026-02-30'}, {'exam_date': '22.12.2026'}, {'start_time': '25:00'}):
+            with self.assertRaises(ValueError):
+                schemas.ExamDisciplineUpdate(**bad)
+        with self.assertRaises(HTTPException) as error:
+            main.update_exam_discipline(exam.id, schemas.ExamDisciplineUpdate(start_time='13:00', end_time='12:00'), self.db)
+        self.assertEqual(error.exception.status_code, 400)
+        with self.assertRaises(HTTPException):
+            main.update_exam_discipline(exam.id, schemas.ExamDisciplineUpdate(end_time='12:00'), self.db)
+
+    def test_schedule_columns_are_added_to_an_existing_table(self):
+        engine = create_engine('sqlite:///:memory:')
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE exam_disciplines (id INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, position INTEGER NOT NULL, "
+                "midterm_done BOOLEAN NOT NULL, exam_done BOOLEAN NOT NULL, study_plan TEXT NOT NULL, "
+                "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL)")
+            connection.exec_driver_sql(
+                "INSERT INTO exam_disciplines VALUES (1, 'Kept', 0, 1, 0, 'plan', '2026-12-01', '2026-12-01')")
+        migrations.add_exam_schedule_if_missing(engine)
+        migrations.add_exam_schedule_if_missing(engine)  # Safe to run on every start.
+        with Session(engine) as db:
+            kept = main.read_exam_disciplines(db)[0]
+            self.assertEqual((kept.name, kept.midterm_done, kept.study_plan, kept.exam_date, kept.room), ('Kept', True, 'plan', None, ''))
+        engine.dispose()
+
+
 if __name__ == '__main__':
     unittest.main()

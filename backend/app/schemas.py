@@ -24,11 +24,29 @@ class ExamDisciplineCreate(BaseModel):
     name: str = Field(..., max_length=200)
 
 
+EXAM_SCHEDULE_FIELDS = {"exam_date", "start_time", "end_time", "exam_format", "examiner", "room", "exam_notes"}
+
+
 class ExamDisciplineUpdate(BaseModel):
     name: Optional[str] = Field(default=None, max_length=200)
     midterm_done: Optional[bool] = None
     exam_done: Optional[bool] = None
     study_plan: Optional[str] = Field(default=None, max_length=50000)
+    # Schedule fields: send "" (or null) to clear one.
+    exam_date: Optional[str] = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    start_time: Optional[str] = Field(default=None, pattern=r"^(([01][0-9]|2[0-3]):[0-5][0-9])?$")
+    end_time: Optional[str] = Field(default=None, pattern=r"^(([01][0-9]|2[0-3]):[0-5][0-9])?$")
+    exam_format: Optional[str] = Field(default=None, max_length=60)
+    examiner: Optional[str] = Field(default=None, max_length=200)
+    room: Optional[str] = Field(default=None, max_length=200)
+    exam_notes: Optional[str] = Field(default=None, max_length=5000)
+
+    @field_validator("exam_date")
+    @classmethod
+    def real_exam_date(cls, value):
+        if value:
+            datetime.date.fromisoformat(value)
+        return value
 
 
 class ExamDisciplineResponse(BaseModel):
@@ -38,6 +56,13 @@ class ExamDisciplineResponse(BaseModel):
     midterm_done: bool
     exam_done: bool
     study_plan: str
+    exam_date: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    exam_format: str = ""
+    examiner: str = ""
+    room: str = ""
+    exam_notes: str = ""
     updated_at: datetime.datetime
 
     model_config = ConfigDict(from_attributes=True)

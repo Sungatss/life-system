@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI):
             migrations.add_task_kind_if_missing(connection)
             migrations.add_item_columns_if_missing(connection)
             migrations.add_user_bio_if_missing(connection)
+            migrations.add_exam_schedule_if_missing(connection)
             migrations.add_finance_buffer_target_if_missing(connection)
             migrations.upgrade_finance_dashboard(connection)
             migrations.seed_finance_data_once(connection)
@@ -255,6 +256,19 @@ def update_exam_discipline(discipline_id: int, data: schemas.ExamDisciplineUpdat
         discipline.exam_done = data.exam_done
     if data.study_plan is not None:
         discipline.study_plan = data.study_plan
+    schedule = data.model_dump(exclude_unset=True, include=schemas.EXAM_SCHEDULE_FIELDS)
+    for field, value in schedule.items():
+        if field in ("exam_date", "start_time", "end_time"):
+            value = value or None  # An empty value clears the date or time.
+        else:
+            value = (value or "").strip()
+        setattr(discipline, field, value)
+    if discipline.start_time and discipline.end_time and discipline.end_time <= discipline.start_time:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="The exam must end after it starts")
+    if discipline.end_time and not discipline.start_time:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Add a start time before an end time")
     discipline.updated_at = models.utcnow()
     db.commit()
     db.refresh(discipline)
