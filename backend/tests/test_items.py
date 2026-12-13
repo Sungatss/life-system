@@ -3,7 +3,7 @@ import unittest
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from backend.app import items, main, models, progress, schemas
@@ -111,6 +111,26 @@ class ItemRuleTests(unittest.TestCase):
         self.db.commit()
         titles = {item.title for item in items.today_items(self.db, '2026-12-10', ZoneInfo('UTC'))}
         self.assertEqual(titles, {planned.title, overdue.title, due.title, 'Finished'})
+
+
+    def test_listing_items_does_not_query_once_per_item(self):
+        # Production runs on a remote Postgres, where one query per item made the list take seconds.
+        project = self.create(title='Big project', kind='project', area='work')
+        for number in range(30):
+            self.create(title=f'Step {number}', kind='task', area='work', project_id=project.id,
+                        checklist=[{'title': 'one'}, {'title': 'two'}])
+        self.db.expire_all()
+        statements = []
+        listener = lambda *args: statements.append(args[2])
+        event.listen(self.engine, 'before_cursor_execute', listener)
+        try:
+            listed = main.read_tasks(kind=None, project_id=None, db=self.db)
+        finally:
+            event.remove(self.engine, 'before_cursor_execute', listener)
+        self.assertEqual(len(listed), 31)
+        self.assertTrue(all(item.project_name == 'Big project' for item in listed if item.kind == 'task'))
+        self.assertTrue(all(len(item.checklist) == 2 for item in listed if item.kind == 'task'))
+        self.assertLessEqual(len(statements), 4)
 
 
 if __name__ == '__main__':

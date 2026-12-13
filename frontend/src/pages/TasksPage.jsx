@@ -54,9 +54,19 @@ export default function TasksPage({ route = 'tasks', onRouteChange = () => {} })
     if (routeFor(tab) !== route) setTab(tabFor(route));
   }
 
+  // Counts changes made on this page. A list that was requested before a change landed is
+  // stale: showing it would bring back a deleted item or hide one just added, so fetch again.
+  const changeCount = useRef(0);
+  const noteChange = () => { changeCount.current += 1; };
+
   const loadItems = useCallback(async () => {
     try {
-      const data = await api.getTasks();
+      let data;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const before = changeCount.current;
+        data = await api.getTasks();
+        if (changeCount.current === before) break;
+      }
       setItems(data);
       setLoadError('');
     } catch {
@@ -87,16 +97,21 @@ export default function TasksPage({ route = 'tasks', onRouteChange = () => {} })
     onRouteChange(routeFor(next));
   };
 
-  const replace = (updated) => setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  const replace = (updated) => {
+    noteChange();
+    setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  };
 
   const create = async (payload) => {
     const created = await api.createTask(payload);
+    noteChange();
     setItems((current) => [created, ...current]);
     return created;
   };
 
   const update = async (item, changes) => {
     const updated = await api.updateTask(item.id, changes);
+    noteChange();
     // Changing what a project or goal is can unlink other items, so reload everything.
     if (changes.kind && (item.kind === 'project' || item.kind === 'goal')) await loadItems();
     else if (changes.title !== undefined && (item.kind === 'project')) await loadItems();
@@ -115,6 +130,7 @@ export default function TasksPage({ route = 'tasks', onRouteChange = () => {} })
 
   const remove = async (item) => {
     await api.deleteTask(item.id);
+    noteChange();
     setSelectedId(null);
     if (item.kind === 'project' || item.kind === 'goal') {
       if (openProjectId === item.id) setOpenProjectId(null);
@@ -128,6 +144,7 @@ export default function TasksPage({ route = 'tasks', onRouteChange = () => {} })
     for (const item of bought) {
       try { await api.deleteTask(item.id); } catch { /* Leave it in the list; the reload shows what remains. */ }
     }
+    noteChange();
     await loadItems();
   };
 

@@ -126,9 +126,11 @@ class Task(Base):
     category = Column(String(100), nullable=True)
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
 
-    subtasks = relationship("Subtask", back_populates="task", cascade="all, delete-orphan", order_by="Subtask.id")
+    # Load checklists and parent projects in one batch per list, not one query per item:
+    # on a remote Postgres, per-item queries made the Tasks list take many seconds.
+    subtasks = relationship("Subtask", back_populates="task", cascade="all, delete-orphan", order_by="Subtask.id", lazy="selectin")
     project = relationship("Project", back_populates="tasks")
-    parent = relationship("Task", remote_side=[id], foreign_keys=[parent_id])
+    parent = relationship("Task", remote_side=[id], foreign_keys=[parent_id], lazy="selectin")
 
     @property
     def project_name(self):
