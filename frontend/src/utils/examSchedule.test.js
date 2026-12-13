@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countdownLabel, daysUntil, formatExamTime, formatExamWhen, nextExam, sortBySchedule } from './examSchedule.js';
+import { countdownLabel, daysUntil, examWeek, formatExamTime, formatExamWhen, groupByDay, nextExam, sortBySchedule } from './examSchedule.js';
 
 const exam = (id, fields = {}) => ({ id, position: id, exam_done: false, exam_date: null, start_time: null, end_time: null, ...fields });
 
@@ -38,4 +38,22 @@ test('next exam skips finished and past ones', () => {
   ];
   assert.equal(nextExam(exams, '2026-12-15').id, 3);
   assert.equal(nextExam([exam(1)], '2026-12-15'), null);
+});
+
+test('groups exams by day with undated ones last', () => {
+  const groups = groupByDay([
+    exam(1),
+    exam(2, { exam_date: '2026-12-21', start_time: '14:00' }),
+    exam(3, { exam_date: '2026-12-15' }),
+    exam(4, { exam_date: '2026-12-21', start_time: '10:00' }),
+  ]);
+  assert.deepEqual(groups.map((group) => [group.date, group.exams.map((item) => item.id)]),
+    [['2026-12-15', [3]], ['2026-12-21', [4, 2]], [null, [1]]]);
+});
+
+test('the exam week covers every day between the first and last exam', () => {
+  const week = examWeek([exam(1, { exam_date: '2026-12-31' }), exam(2, { exam_date: '2027-01-02' }), exam(3)]);
+  assert.deepEqual(week.map((day) => [day.date, day.exams.length]), [['2026-12-31', 1], ['2027-01-01', 0], ['2027-01-02', 1]]);
+  assert.deepEqual(examWeek([exam(1)]), []);
+  assert.equal(examWeek([exam(1, { exam_date: '2026-01-01' }), exam(2, { exam_date: '2026-12-31' })], 21).length, 21);
 });

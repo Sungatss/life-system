@@ -57,3 +57,28 @@ export function sortBySchedule(exams) {
 export function nextExam(exams, today = localDateString()) {
   return sortBySchedule(exams).find((exam) => exam.exam_date && !exam.exam_done && exam.exam_date >= today) || null;
 }
+
+/** Sorted exams grouped by date: [{ date, exams }], with undated exams last under date null. */
+export function groupByDay(exams) {
+  const groups = [];
+  for (const exam of sortBySchedule(exams)) {
+    const date = exam.exam_date || null;
+    const last = groups[groups.length - 1];
+    if (last && last.date === date) last.exams.push(exam);
+    else groups.push({ date, exams: [exam] });
+  }
+  return groups;
+}
+
+/** Every day from the first to the last exam (at most `limit` days), with that day's exams. */
+export function examWeek(exams, limit = 21) {
+  const dated = sortBySchedule(exams).filter((exam) => exam.exam_date);
+  if (!dated.length) return [];
+  const first = parseDate(dated[0].exam_date);
+  const span = Math.min(daysUntil(dated[dated.length - 1].exam_date, dated[0].exam_date) + 1, limit);
+  return Array.from({ length: span }, (_, offset) => {
+    const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + offset);
+    const date = localDateString(day);
+    return { date, exams: dated.filter((exam) => exam.exam_date === date) };
+  });
+}
