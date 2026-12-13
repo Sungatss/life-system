@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, GraduationCap, Plus, Skull, Swords, Trash2, Trophy } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarClock, Check, GraduationCap, MapPin, PenLine, Plus, Skull, Swords, Trash2, Trophy, UserRound } from 'lucide-react';
 import { api } from '../api/client';
 import { BOSS_MAX_HP, HITS, PLAN_MIN_LENGTH, bossHp, hasPlan } from '../utils/examBoss';
+import { countdownLabel, daysUntil, formatExamWhen, nextExam, sortBySchedule } from '../utils/examSchedule';
 import './ExamsPage.css';
 
 const SAVE_DELAY = 800;
+const SCHEDULE_FIELDS = ['exam_date', 'start_time', 'end_time', 'exam_format', 'examiner', 'room', 'exam_notes'];
+const FORMAT_SUGGESTIONS = ['Essay', 'Case assignment', 'Written exam', 'Oral exam', 'Test', 'Project defence'];
+const scheduleDraft = (exam) => Object.fromEntries(SCHEDULE_FIELDS.map((field) => [field, exam[field] || '']));
+const hasSchedule = (exam) => SCHEDULE_FIELDS.some((field) => exam[field]);
+
 const checks = [
   { key: 'midterm_done', label: 'Midterm 2', damage: HITS.midterm_done },
   { key: 'exam_done', label: 'Exam', damage: HITS.exam_done },
@@ -22,6 +28,10 @@ export default function ExamsPage() {
   const [addError, setAddError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [hits, setHits] = useState({}); // { [id]: { amount, at } } drives the damage pop-up
+  const [editingId, setEditingId] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
   const timers = useRef({});
   const savedPlans = useRef({});
 
@@ -120,6 +130,35 @@ export default function ExamsPage() {
     }
   };
 
+  const openDetails = (discipline) => {
+    setEditingId(discipline.id);
+    setDraft(scheduleDraft(discipline));
+    setDetailsError('');
+  };
+
+  const closeDetails = () => { setEditingId(null); setDraft(null); setDetailsError(''); };
+
+  const saveDetails = async (event, discipline) => {
+    event.preventDefault();
+    if (savingDetails) return;
+    if (draft.end_time && !draft.start_time) { setDetailsError('Add a start time before an end time.'); return; }
+    if (draft.start_time && draft.end_time && draft.end_time <= draft.start_time) { setDetailsError('The exam must end after it starts.'); return; }
+    setSavingDetails(true);
+    setDetailsError('');
+    try {
+      const saved = await api.updateExam(discipline.id, draft);
+      setDisciplines((current) => current.map((item) => (item.id === saved.id ? { ...item, ...Object.fromEntries(SCHEDULE_FIELDS.map((field) => [field, saved[field]])) } : item)));
+      closeDetails();
+    } catch (error) {
+      setDetailsError(error.message || 'Could not save these details. Try again.');
+    } finally {
+      setSavingDetails(false);
+    }
+  };
+
+  const ordered = useMemo(() => sortBySchedule(disciplines), [disciplines]);
+  const upcoming = nextExam(disciplines);
+
   const defeated = disciplines.filter((item) => bossHp(item, plans[item.id]) === 0).length;
 
   const statusText = (id) => ({
@@ -134,6 +173,13 @@ export default function ExamsPage() {
       <div className="cockpit-date-banner exams-banner">
         <h1 className="cockpit-title">Exams</h1>
         <p className="page-intro">Every discipline is a boss. A study plan hits for {HITS.plan}, Midterm 2 for {HITS.midterm_done} and the exam for {HITS.exam_done}.</p>
+        {upcoming && (
+          <p className="exams-next">
+            <CalendarClock size={15} aria-hidden="true" />
+            <span>Next: <strong>{upcoming.name}</strong>, {formatExamWhen(upcoming)}</span>
+            <span className="exam-countdown">{countdownLabel(upcoming.exam_date)}</span>
+          </p>
+        )}
       </div>
 
       <section className="cockpit-section exams-section" aria-labelledby="exams-list-heading">
@@ -158,9 +204,11 @@ export default function ExamsPage() {
             </div>
           ) : (
             <ul className="exams-list">
-              {disciplines.map((discipline) => {
+              {ordered.map((discipline) => {
                 const hp = bossHp(discipline, plans[discipline.id]);
                 const hit = hits[discipline.id];
+                const editing = editingId === discipline.id;
+                const days = discipline.exam_date ? daysUntil(discipline.exam_date) : null;
                 return (
                 <li className={`exam-item${hp === 0 ? ' defeated' : ''}`} key={discipline.id}>
                   <div className="exam-head">
@@ -170,6 +218,15 @@ export default function ExamsPage() {
                     </span>
                     <div className="boss-info">
                       <h3 className="exam-name">{discipline.name}</h3>
+                      {discipline.exam_date && (
+                        <p className="exam-when">
+                          <CalendarClock size={14} aria-hidden="true" />
+                          <span>{formatExamWhen(discipline)}</span>
+                          {!discipline.exam_done && (
+                            <span className={`exam-countdown${days < 0 ? ' passed' : days <= 1 ? ' soon' : ''}`}>{countdownLabel(discipline.exam_date)}</span>
+                          )}
+                        </p>
+                      )}
                       <div className="boss-hp" role="meter" aria-label={`${discipline.name} boss health`} aria-valuemin={0} aria-valuemax={BOSS_MAX_HP} aria-valuenow={hp}>
                         <span className="boss-hp-bar"><span style={{ width: `${hp}%` }} /></span>
                         <small>{hp === 0 ? 'Defeated' : `${hp} / ${BOSS_MAX_HP} HP`}</small>
@@ -191,6 +248,39 @@ export default function ExamsPage() {
                       </button>
                     </div>
                   </div>
+
+                  {editing ? (
+                    <form className="exam-details-form" onSubmit={(event) => saveDetails(event, discipline)} aria-label={`${discipline.name} exam details`}>
+                      <div className="exam-details-grid">
+                        <label>Date<input type="date" className="task-input-field" value={draft.exam_date} onChange={(event) => setDraft({ ...draft, exam_date: event.target.value })} /></label>
+                        <label>Starts<input type="time" className="task-input-field" value={draft.start_time} onChange={(event) => setDraft({ ...draft, start_time: event.target.value })} /></label>
+                        <label>Ends<input type="time" className="task-input-field" value={draft.end_time} onChange={(event) => setDraft({ ...draft, end_time: event.target.value })} /></label>
+                        <label>Format<input className="task-input-field" list="exam-format-options" maxLength={60} placeholder="Essay, case assignment…" value={draft.exam_format} onChange={(event) => setDraft({ ...draft, exam_format: event.target.value })} /></label>
+                        <label className="wide">Room<input className="task-input-field" maxLength={200} placeholder="Room number and name" value={draft.room} onChange={(event) => setDraft({ ...draft, room: event.target.value })} /></label>
+                        <label className="wide">Examiner<input className="task-input-field" maxLength={200} value={draft.examiner} onChange={(event) => setDraft({ ...draft, examiner: event.target.value })} /></label>
+                        <label className="full">Notes<textarea className="task-input-field" rows={2} maxLength={5000} placeholder="Rescheduling, what to bring…" value={draft.exam_notes} onChange={(event) => setDraft({ ...draft, exam_notes: event.target.value })} /></label>
+                      </div>
+                      {detailsError && <p className="form-error" role="alert">{detailsError}</p>}
+                      <div className="exam-details-actions">
+                        <button type="button" className="btn-secondary" onClick={closeDetails} disabled={savingDetails}>Cancel</button>
+                        <button type="submit" className="btn-primary" disabled={savingDetails}>{savingDetails ? 'Saving…' : 'Save details'}</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="exam-details">
+                      {hasSchedule(discipline) && (
+                        <ul className="exam-facts">
+                          {discipline.exam_format && <li className="exam-format">{discipline.exam_format}</li>}
+                          {discipline.room && <li><MapPin size={13} aria-hidden="true" /><span className="sr-only">Room: </span>{discipline.room}</li>}
+                          {discipline.examiner && <li><UserRound size={13} aria-hidden="true" /><span className="sr-only">Examiner: </span>{discipline.examiner}</li>}
+                        </ul>
+                      )}
+                      {discipline.exam_notes && <p className="exam-notes">{discipline.exam_notes}</p>}
+                      <button type="button" className="exam-action exam-edit" onClick={() => openDetails(discipline)}>
+                        <PenLine size={13} aria-hidden="true" /> {hasSchedule(discipline) ? 'Edit details' : 'Add date, room and examiner'}
+                      </button>
+                    </div>
+                  )}
 
                   <div className="exam-checks">
                     {checks.map(({ key, label, damage }) => (
@@ -225,6 +315,10 @@ export default function ExamsPage() {
             </ul>
           )}
       </section>
+
+      <datalist id="exam-format-options">
+        {FORMAT_SUGGESTIONS.map((format) => <option key={format} value={format} />)}
+      </datalist>
 
       {!loading && !loadError && (
         <section className="cockpit-section exams-section" aria-labelledby="exams-add-heading">

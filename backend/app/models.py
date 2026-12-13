@@ -46,6 +46,14 @@ class ExamDiscipline(Base):
     midterm_done = Column(Boolean, nullable=False, default=False)
     exam_done = Column(Boolean, nullable=False, default=False)
     study_plan = Column(Text, nullable=False, default="")
+    # Optional schedule. Dates are local calendar dates (YYYY-MM-DD) and times local wall times (HH:MM).
+    exam_date = Column(String(10), nullable=True)
+    start_time = Column(String(5), nullable=True)
+    end_time = Column(String(5), nullable=True)
+    exam_format = Column(String(60), nullable=False, default="")
+    examiner = Column(String(200), nullable=False, default="")
+    room = Column(String(200), nullable=False, default="")
+    exam_notes = Column(Text, nullable=False, default="")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
