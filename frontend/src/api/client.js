@@ -87,6 +87,10 @@ export const api = {
   createFinanceObligation: (data) => request('/api/finance/obligations', { method: 'POST', body: JSON.stringify(data) }),
   updateFinanceObligation: (id, data) => request(`/api/finance/obligations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteFinanceObligation: (id) => request(`/api/finance/obligations/${id}`, { method: 'DELETE' }),
+  createFinanceIncomeSource: (data) => request('/api/finance/income-sources', { method: 'POST', body: JSON.stringify(data) }),
+  updateFinanceIncomeSource: (id, data) => request(`/api/finance/income-sources/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteFinanceIncomeSource: (id) => request(`/api/finance/income-sources/${id}`, { method: 'DELETE' }),
+  receiveFinanceIncome: (id, data) => request(`/api/finance/income-sources/${id}/receive`, { method: 'POST', body: JSON.stringify(data) }),
   payFinanceObligation: (id, data) => request(`/api/finance/obligations/${id}/payments`, { method: 'POST', body: JSON.stringify(data) }),
   // Today overview
   getToday: (date) => {

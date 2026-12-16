@@ -58,3 +58,30 @@ export function shiftMonth(month, offset) {
   const date = new Date(year, number - 1 + offset, 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
+
+// The same day in `month`, or that month's last day when it is shorter.
+export function dayInMonth(anchorDate, month) {
+  const [year, number] = month.split('-').map(Number);
+  const day = Math.min(Number(anchorDate.slice(8)), new Date(year, number, 0).getDate());
+  return `${month}-${String(day).padStart(2, '0')}`;
+}
+
+// The first month of a monthly payment that is not fully paid yet, from its recorded payments.
+export function nextBill(bill, payments, thisMonth) {
+  const paidByMonth = {};
+  for (const payment of payments) {
+    if (payment.obligation_id === bill.id) paidByMonth[payment.bill_month] = (paidByMonth[payment.bill_month] || 0) + payment.amount_minor;
+  }
+  let month = bill.due_date ? bill.due_date.slice(0, 7) : thisMonth;
+  while ((paidByMonth[month] || 0) >= bill.initial_minor) month = shiftMonth(month, 1);
+  return {
+    id: null,
+    bill_month: month,
+    remaining_minor: bill.initial_minor - (paidByMonth[month] || 0),
+    due_date: bill.due_date ? dayInMonth(bill.due_date, month) : null,
+  };
+}
+
+export function billPayload({ title, amountMinor, dueDate }) {
+  return { title, kind: 'bill', recurrence: 'monthly', initial_minor: amountMinor, due_date: dueDate || null };
+}
