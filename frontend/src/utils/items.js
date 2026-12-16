@@ -16,6 +16,10 @@ export const KINDS = [
   { id: 'goal', label: 'Goal' },
   { id: 'buy', label: 'Buy' },
 ];
+// Goals are switched off for now. Saved goals stay in the database and existing project links
+// are kept; set this to true to bring back the tab, sidebar link and menus.
+export const SHOW_GOALS = false;
+export const isShownKind = (kind) => SHOW_GOALS || kind !== 'goal';
 export const kindLabel = Object.fromEntries(KINDS.map((kind) => [kind.id, kind.label]));
 export const WHEN = [
   { id: 'today', label: 'Today' },

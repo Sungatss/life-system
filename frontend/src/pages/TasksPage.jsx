@@ -11,7 +11,7 @@ import ProjectsTab from '../components/tasks/ProjectsTab';
 import GoalsTab from '../components/tasks/GoalsTab';
 import BuyTab from '../components/tasks/BuyTab';
 import { AreaChips } from '../components/tasks/parts';
-import { searchItems, tabCounts } from '../utils/items';
+import { SHOW_GOALS, isShownKind, searchItems, tabCounts } from '../utils/items';
 import { getLocalDateStr } from '../utils/date';
 import './TasksPage.css';
 
@@ -19,13 +19,13 @@ const TABS = [
   { id: 'today', label: 'Today' },
   { id: 'inbox', label: 'Inbox' },
   { id: 'projects', label: 'Projects' },
-  { id: 'goals', label: 'Goals' },
+  ...(SHOW_GOALS ? [{ id: 'goals', label: 'Goals' }] : []),
   { id: 'buy', label: 'Buy' },
 ];
 const TAB_KEY = 'life-system-tasks-tab';
 const NOTICE_KEY = 'life-system-tasks-reorganized-seen';
 // Inbox, Projects and Goals also have sidebar links; the other tabs live under "Tasks".
-const SIDEBAR_TABS = new Set(['inbox', 'projects', 'goals']);
+const SIDEBAR_TABS = new Set(['inbox', 'projects', ...(SHOW_GOALS ? ['goals'] : [])]);
 const routeFor = (tab) => (SIDEBAR_TABS.has(tab) ? tab : 'tasks');
 const tabFor = (route) => {
   if (SIDEBAR_TABS.has(route)) return route;
@@ -67,7 +67,7 @@ export default function TasksPage({ route = 'tasks', onRouteChange = () => {} })
         data = await api.getTasks();
         if (changeCount.current === before) break;
       }
-      setItems(data);
+      setItems(data.filter((item) => isShownKind(item.kind)));
       setLoadError('');
     } catch {
       setLoadError('Could not load your items. Check your connection and try again.');

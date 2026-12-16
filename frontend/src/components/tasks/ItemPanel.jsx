@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../api/client';
 import { trapDialogFocus } from '../../utils/dialog';
-import { KINDS, MAX_ACTIVE_GOALS, STATUSES, WHEN, kindLabel, needsArea, projectProgress } from '../../utils/items';
+import { KINDS, MAX_ACTIVE_GOALS, SHOW_GOALS, STATUSES, WHEN, isShownKind, kindLabel, needsArea, projectProgress } from '../../utils/items';
 import { AreaChips } from './parts';
 
 // Every field of one item, saved as soon as it changes (text fields when they lose focus).
@@ -87,7 +87,7 @@ export default function ItemPanel({ item, items, onUpdate, onDelete, onReplace, 
         <div className="item-field">
           <span className="item-field-label" id="kind-label">Kind</span>
           <div className="segmented" role="group" aria-labelledby="kind-label">
-            {KINDS.map((kind) => (
+            {KINDS.filter((kind) => isShownKind(kind.id)).map((kind) => (
               <button key={kind.id} type="button" className={item.kind === kind.id || pendingKind === kind.id ? 'active' : ''}
                 aria-pressed={item.kind === kind.id} disabled={item.completed && item.kind !== kind.id}
                 onClick={() => changeKind(kind.id)}>{kind.label}</button>
@@ -155,14 +155,16 @@ export default function ItemPanel({ item, items, onUpdate, onDelete, onReplace, 
 
         {item.kind === 'project' && (
           <>
-            <label className="item-field">
-              <span className="item-field-label">Goal</span>
-              <select className="task-input-field" value={item.goal_id || ''}
-                onChange={(event) => save({ goal_id: event.target.value ? Number(event.target.value) : null })}>
-                <option value="">No goal</option>
-                {goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
-              </select>
-            </label>
+            {SHOW_GOALS && (
+              <label className="item-field">
+                <span className="item-field-label">Goal</span>
+                <select className="task-input-field" value={item.goal_id || ''}
+                  onChange={(event) => save({ goal_id: event.target.value ? Number(event.target.value) : null })}>
+                  <option value="">No goal</option>
+                  {goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
+                </select>
+              </label>
+            )}
             <p className="item-field-hint">{progress.done} of {progress.total} tasks done{progress.next ? ` · next: ${progress.next.title}` : ''}</p>
           </>
         )}

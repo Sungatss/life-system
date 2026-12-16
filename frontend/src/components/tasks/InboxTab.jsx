@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import { SHOW_GOALS } from '../../utils/items';
 import ItemRow from './ItemRow';
 
 export default function InboxTab({ items, rowProps, onConvert, onDelete }) {
@@ -8,7 +9,7 @@ export default function InboxTab({ items, rowProps, onConvert, onDelete }) {
   }
   return (
     <div className="items-tab">
-      <p className="tab-intro">Sort each thought: make it a task, project, goal or something to buy, or delete it.</p>
+      <p className="tab-intro">Sort each thought: make it a task, project{SHOW_GOALS ? ', goal' : ''} or something to buy, or delete it.</p>
       <ul className="item-list">
         {inbox.map((item) => <ItemRow key={item.id} item={item} {...rowProps} onConvert={onConvert} onDelete={onDelete} />)}
       </ul>
