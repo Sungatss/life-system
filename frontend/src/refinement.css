@@ -712,10 +712,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) .past-date-pill { border-color: var(--warning); }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) :is(
-  .task-card.completed, .finance-purchase-card.is-bought, .task-actions,
+  .task-card.completed, .task-actions,
   .subtask-action, .text-dim, .heatmap-cell.outside-range
 ) { opacity: 1; }
-:is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) .finance-purchase-card.is-bought .finance-purchase-copy { color: var(--text-muted); }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) .heatmap-cell.outside-range { background: var(--bg-primary); border-color: var(--bg-primary); }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) .progress-ring-track { stroke-opacity: 1; }
 :is([data-theme='dark-gray'], [data-theme='zen-sakura'], [data-theme='premium-white'], [data-theme='deep-black']) :is(button:disabled, .finance-page button:disabled) {

@@ -148,7 +148,7 @@
   }
   & .modal-title { font-size: 19px; font-weight: 640; letter-spacing: -0.02em; }
   & :is(.task-title, .habit-name) { font-size: 14.5px; font-weight: 550; letter-spacing: -0.005em; }
-  & :is(.finance-summary-card strong, .finance-inline-metrics strong, .profile-stats strong, .kpi-number, .section-badge, .task-controls-count) {
+  & :is(.finance-balance strong, .profile-stats strong, .kpi-number, .section-badge, .task-controls-count) {
     font-variant-numeric: tabular-nums;
   }
   & .section-title-wrap > svg { width: 18px; height: 18px; flex: none; color: var(--text-muted); }
@@ -301,7 +301,7 @@
   /* Segmented controls and filters share one selected style. */
   & :is(.task-view-tabs, .task-kind-switch) { border-color: var(--border-subtle); background: var(--bg-subtle); box-shadow: none; }
   & :is(.task-view-tabs button.active, .task-kind-option.selected, .mode-btn.active, .filter-pill.active,
-        .finance-tabs button.active, .finance-filters button.active, .project-rail-item.active, .task-settings-pin.active) {
+        .finance-filters button.active, .project-rail-item.active, .task-settings-pin.active) {
     border-color: var(--border-subtle);
     background: var(--bg-surface);
     color: var(--text-primary);
@@ -315,9 +315,7 @@
   & .priority-high { color: var(--danger); background: var(--danger-subtle); }
 
   /* Progress and data. */
-  & :is(.progress-goal-fill, .profile-level-bar span, .progress-mini-bar-fill, .subtask-progress-track > span, .reward-streak-track > span,
-        .finance-progress::-webkit-progress-value) { background: var(--progress); }
-  & .finance-progress::-moz-progress-bar { background: var(--progress); }
+  & :is(.progress-goal-fill, .profile-level-bar span, .progress-mini-bar-fill, .subtask-progress-track > span, .reward-streak-track > span) { background: var(--progress); }
   & .progress-ring-track { stroke: var(--bg-subtle); }
   & .progress-card-icon { border-radius: 10px; background: var(--accent-subtle); color: var(--accent-text); }
   & .task-section-name::before { background: var(--text-muted); }

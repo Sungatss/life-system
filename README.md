@@ -23,7 +23,7 @@ Primary areas:
 4. **Projects**: A simple project plan or roadmap with its own tasks and nested steps. Existing tasks can be assigned through Edit. Deleting a project leaves its tasks in Tasks.
 5. **Habits**: Consistency tracking with a 14-day history grid.
 6. **Calendar**: Month view and selected-day schedule for events, deadlines, and existing task due dates.
-7. **Finance**: KZT personal ledger with Overview, Transactions, Payments & Debts, Budget, and Things to Buy. Tracks received and expected income, essential and optional spending, installments, monthly bills, tuition, month-specific budgets, and a wishlist.
+7. **Finance**: One simple page in KZT: what you have, a quick add for money spent or received, what you owe, and a monthly history.
 
 A compact progress card on Tasks and Habits rewards each completed task or daily habit with 10 XP. The daily goal is 30 XP, each 100 XP adds a level, and one completion per day maintains a streak. An unfinished day keeps yesterday’s streak until the day ends. Dates follow the device’s timezone. Progress is calculated from saved completions, including existing history: undoing or deleting activity removes its XP, archived habits retain theirs, and subtasks do not earn separate XP.
 
@@ -31,15 +31,15 @@ A confirmed streak increase shows a compact, theme-matched card with a rolling c
 
 The sidebar provides workspace navigation, with Settings and Profile at the bottom. Collapse it to an icon rail or expand it to see page names. On smaller screens it opens as a drawer; choosing a page or pressing Escape closes the drawer.
 
-Finance stores integer minor units (100 = 1 ₸). Set the opening cash balance in **Overview**, then record received income and expenses in **Transactions**. Expected income stays outside cash until **Mark received** creates one income transaction; a source can be received once per month (or once for a one-time source). Edit its transaction to correct the amount, or delete it to undo receipt. Existing saved balances and transfers remain intact.
+Finance stores integer minor units (100 = 1 ₸). **Change** next to the balance sets how much you have right now by adjusting the opening balance; recorded entries stay as they are. Adding something spent or received updates the balance immediately.
 
-**Payments & Debts** groups installments under their obligation, keeps tuition and recurring bills separate from consumer debt, and shows overdue / next-seven-day reminders. **Record payment** creates one linked essential expense and updates the remaining balance in the same transaction. Partial payments are supported; **Reverse** restores cash and the obligation balance. Historical paid amounts never reduce current cash. Monthly bills repeat from their first due date, keeping the original day across shorter months; an undated bill still reserves one monthly amount without inventing a deadline. Interest and fees are not calculated from unknown terms.
+**Pay** on a debt records one linked expense and lowers the debt in the same transaction, in full or in part. Deleting that payment from **History** restores both. A part-paid debt cannot be deleted; edit it and set the amount left to 0 to close it. Debts with several installments are paid one installment at a time.
 
-**Budget** saves allocations and expected income separately for each month. Living/other allocations match transaction category and spending type; debt, tuition, and bill allocations match linked payments. Known due payments are included automatically. Overlapping allocations and obligations use the larger reserve so the same payment is counted once. **Safe to Spend** is current cash less remaining essential plans and obligations due through the current month's end. Undated obligations are conservatively reserved in full until dates are entered. Expected income, wishlist prices, and separate legacy fund balances do not increase spending cash. Future-month plans do not change the current reserve.
+The API still supports budgets, expected income, purchase plans, monthly bills, and weekly finance reviews, but the page does not show them.
 
 On backend startup, an additive, one-time migration preserves existing records and associates old timeless budgets with the upgrade month in Asia/Almaty. Personal starter amounts are kept in the ignored `data/finance-initial.json`, outside public source control. Hosted installs can provide the same JSON through the private `FINANCE_INITIAL_JSON` environment variable. Its structure is `{ "currency": "KZT", "obligations": [ObligationInput], "income_sources": [IncomeSourceInput] }`; input schemas are in `backend/app/finance.py`. Seeding runs once, skips existing names, never recreates edited/deleted seeds, and never mixes KZT with an existing foreign-currency ledger. Without private seed data, the dashboard starts empty. Tests use synthetic fixtures.
 
-Enter opening cash, essential living costs, payment dates, and any confirmed loan terms manually. **Things to Buy** retains prices, links, images, target dates, and purchased status; purchases never change the ledger automatically. Finance never moves money or connects to banks. Existing login, CSRF protection, and request limits apply to all Finance APIs.
+Finance never moves money or connects to banks. Existing login, CSRF protection, and request limits apply to all Finance APIs.
 
 Finance checks: `.venv/bin/python -m unittest discover -s backend/tests -q`, then from `frontend/`, `node --test src/utils/*.test.js`, `npm run lint`, and `npm run build`.
 

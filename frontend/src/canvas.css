@@ -285,7 +285,7 @@
 :root[data-theme='canvas'] .item-kind-mark::before { border-radius: 1px; background: var(--cv-blue); }
 :root[data-theme='canvas'] .item-kind-mark.goal::before { border-color: var(--cv-pink); background: transparent; border-radius: 50%; }
 :root[data-theme='canvas'] :is(.task-view-tabs button.active, .task-kind-option.selected, .mode-btn.active, .filter-pill.active,
-  .finance-tabs button.active, .finance-filters button.active, .project-rail-item.active, .task-settings-pin.active) {
+  .finance-filters button.active, .project-rail-item.active, .task-settings-pin.active) {
   border-color: var(--cv-ink);
   background: var(--cv-ink);
   color: #fff;
