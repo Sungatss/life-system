@@ -23,7 +23,7 @@ Primary areas:
 4. **Projects**: A simple project plan or roadmap with its own tasks and nested steps. Existing tasks can be assigned through Edit. Deleting a project leaves its tasks in Tasks.
 5. **Habits**: Consistency tracking with a 14-day history grid.
 6. **Calendar**: Month view and selected-day schedule for events, deadlines, and existing task due dates.
-7. **Finance**: One simple page in KZT: what you have, a quick add for money spent or received, what you owe, what you want to spend on (the same list as Tasks → Buy), and a monthly history.
+7. **Finance**: One simple page in KZT: what you have, a quick add for money spent or received, what you owe, monthly payments, future income, what you want to spend on (the same list as Tasks → Buy), and a monthly history.
 
 A compact progress card on Tasks and Habits rewards each completed task or daily habit with 10 XP. The daily goal is 30 XP, each 100 XP adds a level, and one completion per day maintains a streak. An unfinished day keeps yesterday’s streak until the day ends. Dates follow the device’s timezone. Progress is calculated from saved completions, including existing history: undoing or deleting activity removes its XP, archived habits retain theirs, and subtasks do not earn separate XP.
 
@@ -35,7 +35,7 @@ Finance stores integer minor units (100 = 1 ₸). **Change** next to the balance
 
 **Pay** on a debt records one linked expense and lowers the debt in the same transaction, in full or in part. Deleting that payment from **History** restores both. A part-paid debt cannot be deleted; edit it and set the amount left to 0 to close it. Debts with several installments are paid one installment at a time.
 
-The API still supports budgets, expected income, purchase plans, monthly bills, and weekly finance reviews, but the page does not show them.
+**Every month** lists recurring payments; paying one moves it to the next month. **Future income** stays out of the balance until you press **Received**. The API still supports budgets, purchase plans, and weekly finance reviews, but the page does not show them.
 
 On backend startup, an additive, one-time migration preserves existing records and associates old timeless budgets with the upgrade month in Asia/Almaty. Personal starter amounts are kept in the ignored `data/finance-initial.json`, outside public source control. Hosted installs can provide the same JSON through the private `FINANCE_INITIAL_JSON` environment variable. Its structure is `{ "currency": "KZT", "obligations": [ObligationInput], "income_sources": [IncomeSourceInput] }`; input schemas are in `backend/app/finance.py`. Seeding runs once, skips existing names, never recreates edited/deleted seeds, and never mixes KZT with an existing foreign-currency ledger. Without private seed data, the dashboard starts empty. Tests use synthetic fixtures.
 

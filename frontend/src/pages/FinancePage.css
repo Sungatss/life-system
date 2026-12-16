@@ -48,7 +48,15 @@
 .finance-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 66px; }
 /* Amounts stay in one column when a row has no edit button. */
 .finance-debts .finance-row-actions { min-width: 112px; }
-.finance-wants .finance-form + .finance-totals { margin-top: 14px; }
+.finance-income .finance-row-actions { min-width: 146px; }
+.finance-paid { margin-top: 12px; }
+.finance-paid summary { width: fit-content; padding: 4px 0; color: var(--text-muted); font-size: 13.5px; cursor: pointer; }
+.finance-paid .finance-row-text strong, .finance-paid .finance-amount { color: var(--text-secondary); font-weight: 500; }
+.finance-paid .finance-row-text svg { color: var(--success); vertical-align: -2px; }
+.finance-check { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; color: var(--text-secondary); font-size: 13.5px; }
+.finance-check input { width: 17px; height: 17px; accent-color: var(--accent); }
+.finance-page summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.finance-panel .finance-form + .finance-totals { margin-top: 14px; }
 .finance-totals { margin: 0 0 12px; color: var(--text-secondary); font-size: 13.5px; }
 .finance-totals b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .finance-more { width: 100%; min-height: 40px; margin-top: 12px; }

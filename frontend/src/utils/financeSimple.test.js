@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canEditDebt, debtPayload, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance, wholePrice } from './financeSimple.js';
+import { billPayload, canEditDebt, dayInMonth, debtPayload, nextBill, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance, wholePrice } from './financeSimple.js';
 
 const debt = (extra = {}) => ({
   id: 1, title: 'Loan', kind: 'debt', initial_minor: 10000, remaining_minor: 10000, historical_paid_minor: 0,
@@ -66,4 +66,23 @@ test('a wanted item can have no price or a price in whole tenge', () => {
   assert.equal(wholePrice('15 000'), 15000);
   assert.equal(wholePrice('99.50'), 100);
   assert.throws(() => wholePrice('abc'));
+});
+
+test('a monthly payment moves to the next month only when the current one is fully paid', () => {
+  const bill = { id: 4, kind: 'bill', initial_minor: 1000, due_date: '2027-01-31' };
+  const paid = (bill_month, amount_minor, obligation_id = 4) => ({ bill_month, amount_minor, obligation_id });
+  assert.deepEqual(nextBill(bill, [], '2026-12'), { id: null, bill_month: '2027-01', remaining_minor: 1000, due_date: '2027-01-31' });
+  assert.equal(nextBill(bill, [paid('2027-01', 400)], '2027-01').remaining_minor, 600);
+  assert.equal(nextBill(bill, [paid('2027-01', 1000, 9)], '2027-01').bill_month, '2027-01');
+  assert.deepEqual(nextBill(bill, [paid('2027-01', 400), paid('2027-01', 600)], '2027-01'),
+    { id: null, bill_month: '2027-02', remaining_minor: 1000, due_date: '2027-02-28' });
+});
+
+test('a monthly payment without a date starts from this month', () => {
+  const next = nextBill({ id: 1, initial_minor: 500, due_date: null }, [], '2026-12');
+  assert.equal(next.bill_month, '2026-12');
+  assert.equal(next.due_date, null);
+  assert.equal(dayInMonth('2027-01-30', '2028-02'), '2028-02-29');
+  assert.deepEqual(billPayload({ title: 'Music', amountMinor: 500, dueDate: '' }),
+    { title: 'Music', kind: 'bill', recurrence: 'monthly', initial_minor: 500, due_date: null });
 });
