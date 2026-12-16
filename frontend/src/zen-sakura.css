@@ -71,7 +71,7 @@
 }
 [data-theme='zen-sakura'] :is(.task-title, .habit-name) { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
 [data-theme='zen-sakura'] :is(.task-description, .profile-bio, .inbox-entry-content) { line-height: 1.7; }
-[data-theme='zen-sakura'] :is(.finance-summary-card strong, .finance-inline-metrics strong, .profile-stats strong, .kpi-number) { font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
+[data-theme='zen-sakura'] :is(.finance-balance strong, .profile-stats strong, .kpi-number) { font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
 
 /* The shell stays in its existing expanded, collapsed, and mobile layouts. */
 [data-theme='zen-sakura'] .app-container { padding-inline: 32px; }
@@ -89,9 +89,8 @@
 [data-theme='zen-sakura'] .theme-option.active { border-color: #dec4ba; background: var(--accent-subtle); }
 [data-theme='zen-sakura'] :is(
   .today-event-edit, .btn-today-return, .prompt-badge.focus-badge,
-  .calendar-text-button, .finance-tabs button.active, .finance-filters button.active,
-  .finance-safe-top p, .finance-link, .finance-installments summary,
-  .finance-purchase-link, .profile-level-label, .project-rail-item.active,
+  .calendar-text-button, .finance-filters button.active,
+  .finance-link, .profile-level-label, .project-rail-item.active,
   .sidebar-link.active, .filter-pill.active, .task-controls-count,
   .task-settings-pin.active, .task-settings-reset, .reward-eyebrow,
   .cat-pet-bubble-name
@@ -180,14 +179,7 @@
 [data-theme='zen-sakura'] .calendar-day.selected { background: var(--accent-subtle); border-color: var(--accent); }
 [data-theme='zen-sakura'] .calendar-day.today .calendar-day-number { background: var(--accent); color: var(--bg-surface); }
 [data-theme='zen-sakura'] .calendar-weekday { text-transform: uppercase; letter-spacing: 0.05em; }
-[data-theme='zen-sakura'] :is(.finance-summary-card, .finance-safe-card, .finance-obligation, .finance-purchase-card) { border-radius: 14px; border-color: var(--border-subtle); }
-[data-theme='zen-sakura'] .finance-summary-card.primary { background: var(--bg-surface); border-color: #c8bcaa; }
-[data-theme='zen-sakura'] .finance-summary-card > strong { font-size: clamp(22px, 2.3vw, 29px); }
-[data-theme='zen-sakura'] .finance-safe-card { background: var(--bg-surface); }
-[data-theme='zen-sakura'] .finance-safe-top strong { font-family: var(--font-display); }
 [data-theme='zen-sakura'] .finance-panel { box-shadow: var(--shadow-subtle); }
-[data-theme='zen-sakura'] .finance-editor { border-color: var(--border-strong); }
-[data-theme='zen-sakura'] .finance-obligation { background: var(--bg-elevated); }
 [data-theme='zen-sakura'] .project-rail-item.active { background: var(--accent-subtle); border-color: #dec4ba; }
 [data-theme='zen-sakura'] .inbox-page { max-width: 880px; }
 [data-theme='zen-sakura'] .profile-avatar { border-radius: 14px; border-color: var(--border-subtle); }
@@ -233,8 +225,6 @@
   [data-theme='zen-sakura'] .date-title-button { white-space: normal; }
   [data-theme='zen-sakura'] .date-navigator::after { height: 68px; }
   [data-theme='zen-sakura'] :is(.cockpit-section, .contribution-container, .review-nav-section, .reflection-section) { padding: 18px; }
-  [data-theme='zen-sakura'] .finance-summary-card { padding: 14px; }
-  [data-theme='zen-sakura'] .finance-summary-card > strong { font-size: 21px; }
   [data-theme='zen-sakura'] .finance-section-head h2 { font-size: 21px; }
   [data-theme='zen-sakura'] .calendar-board { padding: 12px; }
 }
