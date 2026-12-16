@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { formatFriendlyDate, getLocalDateStr } from '../utils/date';
 import { amountText, money, toBalanceMinor, toMinor } from '../utils/financeMoney';
-import { canEditDebt, debtPayload, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance } from '../utils/financeSimple';
+import { canEditDebt, debtPayload, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance, wholePrice } from '../utils/financeSimple';
 import './FinancePage.css';
 
 const PAGE_SIZE = 50;
@@ -130,6 +130,81 @@ function DeleteButton({ name, onDelete }) {
   );
 }
 
+function WantForm({ initial, onSave, onCancel }) {
+  const [title, setTitle] = useState(initial?.title || '');
+  const [price, setPrice] = useState(initial?.price ? String(initial.price) : '');
+  return (
+    <MoneyForm label="Save" onCancel={onCancel} onSubmit={() => onSave({ title: title.trim(), price: wholePrice(price) })}>
+      <Field className="wide" label="What" placeholder="New shoes" autoFocus required maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Field className="amount" label="Price in ₸ (optional)" inputMode="decimal" placeholder="0" value={price} onChange={(e) => setPrice(e.target.value)} />
+    </MoneyForm>
+  );
+}
+
+// The same items as Tasks → Buy, so something added on either page shows on both.
+function WantSection() {
+  const [wants, setWants] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [open, setOpen] = useState(''); // '', 'new' or an item id
+
+  useEffect(() => {
+    let active = true;
+    api.getTasks('buy').then((items) => {
+      if (!active) return;
+      setWants(items.filter((item) => !item.bought));
+      setLoadError('');
+    }).catch((cause) => { if (active) setLoadError(cause.message || 'Could not load this list.'); });
+    return () => { active = false; };
+  }, [revision]);
+
+  const refresh = () => setRevision((value) => value + 1);
+  const close = () => setOpen('');
+  const save = (request) => async (payload) => {
+    await request(payload);
+    close();
+    setActionError('');
+    refresh();
+  };
+  const act = async (request) => {
+    setActionError('');
+    try { await request(); refresh(); }
+    catch (cause) { setActionError(cause.message || 'Could not save. Please try again.'); }
+  };
+  const total = (wants || []).reduce((sum, item) => sum + (item.price || 0), 0);
+
+  return (
+    <section className="cockpit-section finance-panel finance-wants" aria-labelledby="finance-wants">
+      <div className="finance-section-head">
+        <h2 id="finance-wants">Want to spend on</h2>
+        {open !== 'new' && <button type="button" className="finance-link" onClick={() => setOpen('new')}><Plus size={14} aria-hidden="true" /> Add</button>}
+      </div>
+      {open === 'new' && <WantForm onSave={save((payload) => api.createTask({ kind: 'buy', ...payload }))} onCancel={close} />}
+      {actionError && <p className="form-error" role="alert">{actionError}</p>}
+      {loadError && <div className="finance-notice" role="alert"><p className="form-error">{loadError}</p><button type="button" className="btn-secondary" onClick={refresh}>Try again</button></div>}
+      {!wants && !loadError && <p className="finance-empty" role="status">Loading…</p>}
+      {wants?.length === 0 && open !== 'new' && <p className="finance-empty">Nothing on the list.</p>}
+      {total > 0 && <p className="finance-totals">Total <b>{money(total * 100)}</b></p>}
+      {wants?.length > 0 && <ul className="finance-list">{wants.map((item) => (
+        <li key={item.id}>
+          {open === item.id ? <WantForm initial={item} onSave={save((payload) => api.updateTask(item.id, payload))} onCancel={close} /> : (
+            <div className="finance-row">
+              <div className="finance-row-text"><strong>{item.title}</strong></div>
+              {item.price ? <b className="finance-amount">{money(item.price * 100)}</b> : null}
+              <div className="finance-row-actions">
+                <button type="button" className="finance-link" aria-label={`Mark ${item.title} as bought`} onClick={() => act(() => api.updateTask(item.id, { bought: true }))}>Bought</button>
+                <button type="button" className="finance-icon" aria-label={`Edit ${item.title}`} onClick={() => setOpen(item.id)}><Pencil size={15} aria-hidden="true" /></button>
+                <DeleteButton name={item.title} onDelete={() => act(() => api.deleteTask(item.id))} />
+              </div>
+            </div>
+          )}
+        </li>
+      ))}</ul>}
+    </section>
+  );
+}
+
 export default function FinancePage() {
   const today = getLocalDateStr();
   const thisMonth = today.slice(0, 7);
@@ -241,6 +316,8 @@ export default function FinancePage() {
           );
         })}</ul>}
       </section>
+
+      <WantSection />
 
       <section className="cockpit-section finance-panel" aria-labelledby="finance-history">
         <div className="finance-section-head">

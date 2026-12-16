@@ -23,7 +23,7 @@ Primary areas:
 4. **Projects**: A simple project plan or roadmap with its own tasks and nested steps. Existing tasks can be assigned through Edit. Deleting a project leaves its tasks in Tasks.
 5. **Habits**: Consistency tracking with a 14-day history grid.
 6. **Calendar**: Month view and selected-day schedule for events, deadlines, and existing task due dates.
-7. **Finance**: One simple page in KZT: what you have, a quick add for money spent or received, what you owe, and a monthly history.
+7. **Finance**: One simple page in KZT: what you have, a quick add for money spent or received, what you owe, what you want to spend on (the same list as Tasks → Buy), and a monthly history.
 
 A compact progress card on Tasks and Habits rewards each completed task or daily habit with 10 XP. The daily goal is 30 XP, each 100 XP adds a level, and one completion per day maintains a streak. An unfinished day keeps yesterday’s streak until the day ends. Dates follow the device’s timezone. Progress is calculated from saved completions, including existing history: undoing or deleting activity removes its XP, archived habits retain theirs, and subtasks do not earn separate XP.
 
