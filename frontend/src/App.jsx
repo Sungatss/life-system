@@ -15,6 +15,7 @@ import { getTheme } from './theme';
 import { getFont } from './fonts';
 import { stopRewardAudio, unlockRewardAudio } from './utils/rewardSound';
 import { getHiddenPages, saveHiddenPages } from './utils/navigationPreferences';
+import { SHOW_GOALS } from './utils/items';
 
 // Today ships in the main bundle; other pages load on demand and are prefetched when idle.
 const pageLoaders = {
@@ -37,7 +38,8 @@ const SettingsPage = lazy(pageLoaders.settings);
 const views = ['today', 'inbox', 'projects', 'goals', 'exams', 'calendar', 'finance', 'tasks', 'habits', 'profile', 'settings'];
 // Inbox, Projects and Goals are tabs of the Tasks page with their own sidebar links.
 const taskRoutes = new Set(['tasks', 'inbox', 'projects', 'goals']);
-const resolveView = (hash) => hash === 'review' ? 'profile' : views.includes(hash) ? hash : 'today';
+// Old Goals links open Tasks while Goals is switched off.
+const resolveView = (hash) => hash === 'review' ? 'profile' : hash === 'goals' && !SHOW_GOALS ? 'tasks' : views.includes(hash) ? hash : 'today';
 const narrowScreen = '(max-width: 900px)';
 
 export default function App() {

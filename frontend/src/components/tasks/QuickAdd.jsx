@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
-import { kindLabel, needsArea, parseQuickAdd } from '../../utils/items';
+import { isShownKind, kindLabel, needsArea, parseQuickAdd } from '../../utils/items';
 import { AreaChips } from './parts';
 
 const LAST_AREA_KEY = 'life-system-last-area';
-const CHIPS = ['task', 'project', 'goal', 'buy'];
+const CHIPS = ['task', 'project', 'goal', 'buy'].filter(isShownKind);
 
 // One input: Enter saves to the Inbox. Prefixes or a chip pick another kind.
 export default function QuickAdd({ onCreate, inputId = 'quick-add-input' }) {

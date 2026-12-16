@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Trash2 } from 'lucide-react';
 import { useCompletionFlash } from '../useCompletionFlash';
-import { WHEN, kindLabel } from '../../utils/items';
+import { WHEN, isShownKind, kindLabel } from '../../utils/items';
 import { AreaChips, AreaDot, DueChip } from './parts';
 
 const checkable = (item) => item.kind === 'task' || item.kind === 'project' || item.kind === 'buy';
@@ -88,7 +88,7 @@ export default function ItemRow({ item, today, onToggle, onOpen, onConvert, onDe
                   <ArrowRight size={12} aria-hidden="true" />{kindLabel[kind]}
                 </button>
               ))}
-              {['goal', 'buy'].map((kind) => (
+              {['goal', 'buy'].filter(isShownKind).map((kind) => (
                 <button key={kind} type="button" className="inbox-action-btn" disabled={busy} onClick={() => convert({ kind })}>
                   <ArrowRight size={12} aria-hidden="true" />{kindLabel[kind]}
                 </button>

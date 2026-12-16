@@ -1,10 +1,12 @@
+import { SHOW_GOALS } from './items.js';
+
 const storageKey = 'life-system-hidden-pages';
 
 export const hideablePages = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
-  { id: 'goals', label: 'Goals' },
+  ...(SHOW_GOALS ? [{ id: 'goals', label: 'Goals' }] : []),
   { id: 'exams', label: 'Exams' },
   { id: 'finance', label: 'Finance' },
   { id: 'habits', label: 'Habits' },

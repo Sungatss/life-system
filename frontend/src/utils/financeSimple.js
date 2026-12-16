@@ -1,3 +1,5 @@
+import { toMinor } from './financeMoney.js';
+
 // The Finance page shows one balance and a plain list of debts. These helpers map
 // that onto the API, which stores an opening balance and optional installments.
 
@@ -44,6 +46,11 @@ export function debtPayload(debt, { title, leftMinor, dueDate }) {
     terms: debt.terms,
     schedule: part && partAmount > 0 ? [{ id: part.id, label: part.label, amount_minor: partAmount, due_date: dueDate || null }] : [],
   };
+}
+
+// Buy items keep an optional price in whole tenge, not minor units.
+export function wholePrice(text) {
+  return text.trim() ? Math.round(toMinor(text) / 100) : null;
 }
 
 export function shiftMonth(month, offset) {

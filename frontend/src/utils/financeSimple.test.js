@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canEditDebt, debtPayload, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance } from './financeSimple.js';
+import { canEditDebt, debtPayload, nextDueDate, nextPayment, settingsForBalance, shiftMonth, totalBalance, wholePrice } from './financeSimple.js';
 
 const debt = (extra = {}) => ({
   id: 1, title: 'Loan', kind: 'debt', initial_minor: 10000, remaining_minor: 10000, historical_paid_minor: 0,
@@ -59,4 +59,11 @@ test('only plain debts can be edited as one amount', () => {
 test('months move across a year boundary', () => {
   assert.equal(shiftMonth('2026-12', 1), '2027-01');
   assert.equal(shiftMonth('2026-01', -1), '2025-12');
+});
+
+test('a wanted item can have no price or a price in whole tenge', () => {
+  assert.equal(wholePrice('  '), null);
+  assert.equal(wholePrice('15 000'), 15000);
+  assert.equal(wholePrice('99.50'), 100);
+  assert.throws(() => wholePrice('abc'));
 });
